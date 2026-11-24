@@ -1,0 +1,3 @@
+name: 逆向模式
+description: 软件逆向模式：发送一个软件/固件/协议/设备名称或文件即可拉起逆向智能体。内置目标建档、发现记录、补丁登记与验证、产物台账，覆盖 Windows / Linux / macOS / iPhone / Android / Web 协议六类平台，附环境模拟工具清单与战法库。
+order: 20

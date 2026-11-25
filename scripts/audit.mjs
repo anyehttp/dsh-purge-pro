@@ -196,6 +196,30 @@ const stNow = (() => { try { return JSON.parse(fs.readFileSync(statePath, 'utf8'
 check('E4 markOverrideCustomized 真落盘（await 有效）', Boolean(stNow) && typeof stNow.hash === 'string' && stNow.hash.length === 64 && stNow.hash === stNow.seedHash, JSON.stringify(stNow).slice(0, 160))
 check('E5 未知 inspect op 的提示列出新命令', hits.routeOps.length === 0, hits.routeOps.join(','))
 
+/* E6 客户端 hook 顺序：useEffect 的依赖若在文件后面才用 const 定义 → 运行时 TDZ 崩掉整个 client 模块（2.0.2-0.2 真踩过） */
+const clientPath = path.join(P, 'client.js')
+let hookProblems = []
+if (fs.existsSync(clientPath)) {
+  const cl = fs.readFileSync(clientPath, 'utf8').split(/\r?\n/)
+  const callbackLine = new Map()
+  cl.forEach((line, i) => {
+    const m = /const\s+([A-Za-z_$][\w$]*)\s*=\s*(?:React\.)?use(?:Callback|Memo)\(/.exec(line)
+    if (m && !callbackLine.has(m[1])) callbackLine.set(m[1], i + 1)
+  })
+  cl.forEach((line, i) => {
+    const m = /use(?:Effect|Memo)\([\s\S]*?\},\s*\[([^\]]*)\]/.exec(line)
+    if (!m) return
+    for (const dep of m[1].split(',').map((s) => s.trim()).filter(Boolean)) {
+      const defLine = callbackLine.get(dep)
+      if (defLine === undefined) continue
+      // 只看「本行之前没有任何 const 定义」但「文件里存在 const 定义且行号更大」的情况
+      const before = cl.slice(0, i).some((prev) => new RegExp(`const\\s+${dep}\\s*=\\s*(?:React\\.)?use(?:Callback|Memo)\\(`).test(prev))
+      if (!before && defLine > i + 1) hookProblems.push(`L${i + 1} 用了 ${dep}，但它在 L${defLine} 才 const 定义（TDZ）`)
+    }
+  })
+}
+check('E6 client.js 无 useEffect/useMemo 依赖 TDZ', hookProblems.length === 0, hookProblems.slice(0, 3).join('; '))
+
 /* ---------------- 汇总 ---------------- */
 try { dbA.close?.() } catch {}
 try { dbB.close?.() } catch {}

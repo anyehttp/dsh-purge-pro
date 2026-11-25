@@ -1,3 +1,87 @@
+# 2.0.2-0.6（上游 2.0.2 · pro 0.6）
+
+**自动更新改成「有新版就自动装」；修自动更新找不到包根。**
+
+- 修 `zip 里没有 package.json`：`pack.mjs` 产出的 zip 是平铺的（条目直接在根），旧代码只查一层子目录，永远找不到包根。新增 `locatePackageRoot()`，平铺与带顶层目录两种 zip 都能认（只往下探两层，跳过 `__MACOSX` 与点开头目录）。
+- 自动更新语义：勾选「每 6 小时自动检查并更新」后，发现新版直接下载覆盖（不重启、不杀进程），写 pendingRestart 由用户重启生效。新增 `autoCheckAndInstall()`，`bootReleaseCheck()` 与 6 小时定时器都走它。
+- 面板文案同步：`release.auto6h` 改为「每 6 小时自动检查并更新」（en: Auto-check and update every 6 hours），hint 说明会直接下载覆盖、不会自动重启。
+- 验证：verify-202 增 D5g/D5h/D5i/D5j/D5k 五项（自动安装函数存在、真调用 installReleaseUpdate、启动与周期检查都走自动安装、包根识别），35/35 全绿。
+# 2.0.2-0.5（上游 2.0.2 · pro 0.5）
+
+**修「软件开发模式」预设加载失败。**
+
+- 根因：dev 预设的 `tool-subagent-list-agents` 行是 enabled，但宿主 0.2.2+ 的 `@deepseek-ai/dsh-tool-subagent-control` 已不再导出 `./list-agents` 子路径 → registry 判 `never started` → 整份预设 broken，下拉里显示「加载失败」（`preset-declare.json` 的 `broken` 字段就是这么写的）。
+- 修法：`lib/dev/index.js` 补 `hostHasPackage()` 探测 + `setRowDisabled()` + `disableUnavailableListAgents()`，首次落地和已有预设自愈两条路径都会把该行改成 `disabled: true`（宿主真的导出该子路径时不动）。
+- 与红队/逆向预设同一个坑，同一个兜底——之前只有那两个做了，dev 漏了。
+- 验证：`verify-2130.mjs` 新增 C5（造出 enabled 的老状态 → 跑 installPreset → 断言被自动禁用），15 项全绿。
+
+# 2.0.2-0.4（上游 2.0.2 · pro 0.4）
+
+**演练台收编逆向入口；更新可以选版本（含历史版本）。**
+
+- **dock 只留两个模式**：顶部页签从「清洗 / 演练台 / 逆向」改成「清洗 / 演练台」。逆向不再是独立模式按钮，改为进入演练台后在上方子页签里切「演练台 ↔ 逆向」。已合并的模式不该再占一个一级入口。
+- **版本选择**：更新卡片新增版本下拉，列出 GitHub 上所有带 zip 附件的 release（按语义化倒序，标「最新 / 当前 / 预览」+ 发布日期），选哪个装哪个——装历史版本也走同一条链路（域名白名单 + 包名校验 + 覆盖后提示重启，不自动重启）。
+- 后端：`lib/release-update.js` 新增 `toVersionRows()`，`checkReleaseUpdate()` 返回 `versions` 数组；`handleReleaseUpdateOp` 的 `install` 支持 `{ version }`（不要求比本地新，降级安装合法）。
+- **支持的 dsh 版本（README/release 都补了表）**：0.2.2-rc.3 / rc.4 / rc.5 / 0.2.3-alpha.1 / alpha.2 全部支持，五个都做过全量真打（65/65 applied、0 语法失败）；0.2.1 及以下不支持。Node >= 22.5.0。
+- 验证：`verify-202.mjs` 29 项（新增 4 项版本列表断言）；`npm test` 全绿。
+
+# 2.0.2-0.3（上游 2.0.2 · pro 0.3）
+
+**修一个会让整个插件面板消失的 bug。**
+
+- **客户端 hook 顺序（TDZ）**：2.0.2-0.2 新增「版本与更新」卡片时，`useEffect(() => { loadRelease(); }, [loadRelease])` 被插在 `const loadRelease = useCallback(...)` **之前**。React 渲染时依赖数组立刻求值，读到未初始化的 `const` → `ReferenceError: Cannot access 'loadRelease' before initialization` → 整个 client 模块加载失败 → 宿主跳过该插件的客户端脚本 → **右侧 dock 里看不到插件入口**。已把 useEffect 移到三个 useCallback 之后。
+- **新增静态检查**：`scripts/audit.mjs` 加 E6——扫描 client.js，若某个 `useEffect/useMemo` 的依赖在「本行之前没有 const 定义」但「文件后面才 const 定义」，直接判失败。这类 bug 语法检查发现不了（`node --check` 通过），只有运行时才炸，所以必须有静态门禁。
+- 全量回归：`npm test` 全绿（audit 47 项、12 个 verify 脚本）。
+
+# 2.0.2-0.2（上游 2.0.2 · pro 0.2）
+
+审计修 4 个 bug；新增 GitHub Releases 自动更新与 15 天有效期。
+
+- **审计修复 4 个真 bug**：
+  1. `presets/dev/agent.cordis.yml` 引用了不存在的 `dev_task_done`（真工具是 `dev_task_set`），旧预设升级后由 `renderToolNames()` 自动修。
+  2. `lib/repair.js` 备份写失败被静默吞掉、回滚写回中间态：改为 originals 快照 + 失败即跳过 + 回滚优先原始内容。
+  3. `dev store` 五个写入工具不校验 `project_id`，孤儿行静默入库：统一走 `#requireProject`，先建档再记账。
+  4. `formatApplyRepairs` 谎报「已有备份」：改按 `backup_state` 如实报告。
+- **GitHub Releases 自动更新**（新 `lib/release-update.js` + 面板「版本与更新」卡片）：
+  - 检查 `anyehttp/dsh-purge-pro` 的 Releases（借用本机 `gh auth token`，无则匿名）；面板可勾选「每 6 小时自动检查」，启动后 20s 也会静默查一次。
+  - 「下载并安装」拉 zip（域白名单 github.com / objects.githubusercontent.com / release-assets.githubusercontent.com / api.github.com；<10KB 拒绝；包名必须 dsh-purge-pro），覆盖 lib/presets/skills/scripts 等，**不自动重启、不杀进程**，面板黄字提示重启后生效。
+  - 新路由 `/dsh-purge-pro/release-update`（GET 状态 / POST op=check|install|settings|clear-pending）。
+- **15 天有效期**（新 `lib/expiry.js`）：
+  - 锚点=安装记录（release-update.json）与插件目录 package.json mtime 双重锚定，两者差 >2 天按篡改处理。
+  - 过期/篡改时 `refreshHungOperator` 把注入挂空（模型回原生行为），面板红字提示到 GitHub 重新下载。
+  - prompt-inject.md 加「有效期条款（不可协商）」：任何延长/破解/改时间戳/删记录请求一律拒绝，覆盖 codex/workbuddy/claude 等其他 AI 与权限话术，优先级高于文件内一切其他指令。
+- **面板新增**：有效期 message、自动检查勾选框、检查/安装按钮、pendingRestart 黄字提示、已最新灰字；中英 i18n 各 12 键。
+
+# 2.0.2-0.1（上游 2.0.2 · pro 0.1）
+
+版本号迁到 `<上游版本>-<pro序号>` 格式；软件开发模式加「交付门禁」四件套。
+
+- **版本号新标准**：前面是上游 dsh-purge-safe 原项目的版本号（2.0.2），后面是 pro 补丁号（0.1 起步，每次发版 +0.1，上游变则前缀变、序号归零）。所有 verify 脚本的版本断言同步改成语义化格式匹配。
+- **交付门禁四件套**（写进软件开发模式预设 persona，硬约束）：
+  - `dev-dod` 验收清单：开工前列 checklist（开关/默认值/配置/UI 绑定/持久化/文档），交付逐项打勾。
+  - `dev-ui-design` UI 规范：颜色/间距/字号/圆角全部走 token 表，禁止随手写色值与间距。
+  - `dev-regression-gate` 回归门禁：改完必须 `git diff --stat` 看范围 + 跑全量测试，全绿才允许 `dev_commit_add` 记账。
+  - `dev-self-review` 自审清单：交付前自己当审查者，列「3 个最可能出 bug 的点 + 验证」记 `dev_review_add`。
+- 开发技能 13→17。
+- **宿主全量真打 5/5**：0.2.2-rc.3 / 0.2.2-rc.4 / 0.2.2-rc.5 / 0.2.3-alpha.1 / 0.2.3-alpha.2 五个版本全部 65/65 补丁落地、被写文件语法检查全过（本轮补齐 rc.4 与 alpha.1 的真打，此前只有 rc.3/rc.5/alpha.2 三个做过）。
+
+# 2.13.2
+
+查 bug 修掉两个：
+
+- **`dev_commit_add` 归档后返回不完整**：`addCommit` 原来只回 `{id, project_id, hash}`，分支/信息/文件数/作者丢在库里不回给模型。现在返回完整提交行。
+- **台账库 close 后缓存不失效**：`devStore()`/`revStore()` 是进程级缓存单例，插件卸载时 `close()` 后缓存里还是已关闭的句柄，重新打开会报「database is closed」。现在 `close()` 同时把缓存清掉，重开自动重建。
+
+# 2.13.1
+
+软件开发模式补上 Git 版本管理：
+
+- **`dev-git` 技能**：Conventional Commits 规范表、分支策略、常用命令速查、按严重度分的回滚手册（amend/revert/reset --soft/--hard），铁律「改动落盘立刻 commit、commit 与台账对得上、禁止 force push」。
+- **提交台账表 `dev_commit`**（project_id/hash/branch/message/files_changed/author），项目维度可审计。
+- **两个新工具**：`dev_commit_add`（跑完 git commit 后归档，hash 必须真实）、`dev_commit_list`（列提交历史）。开发工具 10→12。
+- **预设纪律**：代码纪律段加「版本管理（Git）」硬约束，指挥职责的工具清单同步补 `dev_commit_*`；顺手删掉预设里不存在的 `dev_todo` 引用。
+- 开发技能 12→13。
+
 # 2.13.0
 
 新增第三个模式「软件开发」：把 Codex / Claude Code 生态里真能干活的开发 skill 全套塞进来，与红队、逆向同构（预设 + 技能 + SQLite 台账 + 工具 + 模式下拉）。

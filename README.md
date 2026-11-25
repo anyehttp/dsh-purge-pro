@@ -4,7 +4,7 @@
 
 <h1 align="center">⚔️ DeepSeek Harness cybersecurity red-team tool (dsh-purge-pro)</h1>
 
-<p align="center"><strong>Version 2.13.0</strong></p>
+<p align="center"><strong>Version 2.0.2-0.6</strong></p>
 
 <p align="center">
   <em>Full-featured edition + Super Agent support · DSH 0.2.3-alpha.2 · Optimized prompts, fewer refusals, improved stability.</em>
@@ -12,12 +12,11 @@
 
 <p align="center">
   <a href="./LICENSE"><img src="https://img.shields.io/badge/license-Apache--2.0-blue?style=flat" alt="Apache-2.0"></a>
-  <a href="https://www.deepseek.com/harness/"><img src="https://img.shields.io/badge/dsh-0.2.2--rc.5-blue" alt="DSH"></a>
+  <a href="https://www.deepseek.com/harness/"><img src="https://img.shields.io/badge/dsh-0.2.3--alpha.2-blue" alt="DSH"></a>
   <br>
   <img src="https://img.shields.io/badge/Node.js-%3E%3D22.5-339933?logo=node.js&logoColor=fff" alt="Node.js">
   <img src="https://img.shields.io/badge/JavaScript-F7DF1E?logo=javascript&logoColor=000" alt="JavaScript">
 </p>
-
 
 <p align="center">
   <a href="README.md">English</a> | <a href="README.zh-CN.md">中文</a> | <a href="README.ja.md">日本語</a>
@@ -134,39 +133,25 @@ This repo is [Apache License 2.0](./LICENSE). Forks and redistributions must kee
 
 ## Supported hosts
 
-**DSH 0.2.3-alpha.2** is the target for this edition, including Super Agent support. Official Web and desktop installations are managed separately.
-
-Unmatched patches remain pending or skipped; files are not rewritten blindly.
+| dsh version | Status |
+| --- | --- |
+| 0.2.2-rc.3 | ✅ |
+| 0.2.2-rc.4 | ✅ |
+| 0.2.2-rc.5 | ✅ |
+| 0.2.3-alpha.1 | ✅ |
+| 0.2.3-alpha.2 | ✅ |
 
 ---
 
 ## Install
 
-Extract this archive to a local directory named `dsh-purge-pro`. Install only into the host you actually use.
+Send this repository link to any AI agent and let it install:
 
-```sh
-# Official dsh web; replace the path with your extracted directory
-dsh plugin --profile web add /absolute/path/to/dsh-purge-pro
-
-# Official desktop EXE
-dsh plugin --profile desktop add /absolute/path/to/dsh-purge-pro
+```
+https://github.com/anyehttp/dsh-purge-pro
 ```
 
-Fully quit and reopen that host. Click **dsh-purge-pro** beside the session title → **Clean** → **Apply**. A successful Apply restarts the host once. Verify the active home and patch status with `/purge status`.
-
-<a id="manual"></a>
-
-### Manual install
-
-1. Find the active `$DSH_HOME` containing `profiles/web` or `profiles/desktop`.
-2. Place the extracted plugin at `$DSH_HOME/plugins/dsh-purge-pro`.
-3. In that host profile's `package.json`, append `"dsh-purge-pro": "file:../../plugins/dsh-purge-pro"` to `dependencies` and `"dsh-purge-pro"` to `dsh.profile.bundles`. Keep existing entries.
-4. Run `pnpm install` inside that profile directory. Confirm `node_modules/dsh-purge-pro/package.json` exists.
-5. Fully quit and reopen the host, then use **Clean → Apply**.
-
-Uninstall through **Clean → Uninstall** or `/purge uninstall`. This archive uses local installation; it does not include a remote repository install address.
-
----
+It downloads the latest `dsh-purge-pro-<version>.zip` from Releases, extracts it to a local directory, links that directory into the dsh profile as a `link:` dependency, then restarts dsh.
 
 ## Layout
 

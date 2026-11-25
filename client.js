@@ -964,6 +964,24 @@ const productTheme = createProductTheme();
 			"doctor.title": "预检结果",
 			"doctor.hint": "只读：运行时 / 宿主 / 补丁 / 预设 / 注入链 逐项检查，不改宿主。",
 			"doctor.clear": "收起",
+			"release.title": "版本与更新",
+			"release.hint": "从 GitHub Releases 检查新版本；勾选自动更新后，发现新版会直接下载覆盖，重启 dsh 生效（不会自动重启）。",
+			"release.auto6h": "每 6 小时自动检查并更新",
+			"release.check": "检查更新",
+			"release.check.busy": "检查中…",
+			"release.install": "下载并安装 v{v}",
+			"release.installed": "已下载 v{v}。重启 dsh 后生效。",
+			"release.installFail": "下载失败：{error}",
+			"release.saved": "更新设置已保存",
+			"release.pendingRestart": "v{v} 已就绪，重启 dsh 后生效",
+			"release.latest": "已是最新版本",
+			"release.expired": "有效期已到，注入已停用。请到 GitHub 重新下载。",
+			"release.pick": "选择版本：",
+			"release.installPick": "安装 v{v}",
+			"release.openNotes": "查看该版本说明",
+			"release.tagLatest": "（最新）",
+			"release.tagCurrent": "（当前）",
+			"release.tagPre": "（预览）",
 			"apply.writing": "正在写入补丁，完成后会弹出重启",
 			"apply.timeout": "写入还没结束。按钮已解开，可再点一次应用，或等一会儿刷新。",
 			"btn.revert": "还原",
@@ -1388,6 +1406,24 @@ const productTheme = createProductTheme();
 			"doctor.title": "Preflight report",
 			"doctor.hint": "Read-only: checks runtime, host, patches, presets and the inject chain.",
 			"doctor.clear": "Hide",
+			"release.title": "Version & Updates",
+			"release.hint": "Checks GitHub Releases for new versions. With auto-update on, a newer build is downloaded and applied in place; restart dsh to take effect (never restarted automatically).",
+			"release.auto6h": "Auto-check and update every 6 hours",
+			"release.check": "Check for updates",
+			"release.check.busy": "Checking…",
+			"release.install": "Download & install v{v}",
+			"release.installed": "v{v} downloaded. Restart dsh to activate.",
+			"release.installFail": "Download failed: {error}",
+			"release.saved": "Update settings saved",
+			"release.pendingRestart": "v{v} is ready — restart dsh to activate",
+			"release.latest": "Up to date",
+			"release.expired": "License window has ended; injection disabled. Download a fresh build from GitHub.",
+			"release.pick": "Version:",
+			"release.installPick": "Install v{v}",
+			"release.openNotes": "View release notes",
+			"release.tagLatest": " (latest)",
+			"release.tagCurrent": " (current)",
+			"release.tagPre": " (preview)",
 			"apply.writing": "Writing patches. Restart prompt appears when done.",
 			"apply.timeout": "Writing is still running. Buttons are unlocked — Apply again, or refresh in a moment.",
 			"btn.revert": "Restore",
@@ -2561,6 +2597,10 @@ body:not([data-ds-dark-theme]) .dshp-auth-ops button.primary{background:var(--ds
 .dshp-dock.dshp-studio-dock .dshp-dock-head .dshp-dock-tab{height:var(--ui-control-height);min-height:var(--ui-control-height);padding:0 14px;border:1px solid transparent;border-radius:var(--ui-radius-control);background:transparent;color:var(--ui-muted)}
 .dshp-dock.dshp-studio-dock .dshp-dock-head .dshp-dock-tab.on{border-color:var(--ui-line-strong);background:var(--ui-surface);color:var(--ui-text);box-shadow:0 1px 3px rgb(0 0 0 / .08)}
 .dshp-dock.dshp-studio-dock .dshp-dock-head .dshp-dock-tab:hover{background:var(--ui-hover);color:var(--ui-text)}
+/* 演练台内部的子页签（红队 / 逆向）：顶部只留「清洗 / 演练台」两个模式，
+   逆向作为演练台的子视图，不再单独占一个模式按钮。 */
+.dshp-dock-sub{display:flex;align-items:center;gap:var(--ui-space-1);padding:var(--ui-space-1) var(--ui-space-4);border-bottom:1px solid var(--ui-line);background:var(--ui-subtle)}
+.dshp-dock-sub .dshp-dock-tab{height:28px;min-height:28px;padding:0 12px;font-size:12px}
 .dshp-dock .dshp-theme-control{display:flex;align-items:center;flex:0 0 auto;gap:8px;color:var(--ui-muted);font-size:var(--ui-text-label)}
 .dshp-dock select.dshp-theme-select{width:116px;min-width:0;min-height:var(--ui-control-height);border:1px solid var(--ui-line);border-radius:var(--ui-radius-control);background-color:var(--ui-surface);color:var(--ui-text);font-size:var(--ui-text-control)}
 .dshp-dock-head>b{white-space:nowrap}
@@ -4024,6 +4064,10 @@ body:not([data-ds-dark-theme]) .dshp-auth-ops button.primary{background:var(--ds
 			const [uninstallBusy, setUninstallBusy] = useState(false);
 			const [doctorBusy, setDoctorBusy] = useState(false);
 			const [doctorReport, setDoctorReport] = useState("");
+			/* 2.0.2-0.2：GitHub releases 自动更新 + 有效期。 */
+			const [releaseInfo, setReleaseInfo] = useState(null);
+			const [releaseBusy, setReleaseBusy] = useState(false);
+			const [releasePick, setReleasePick] = useState("");
 			const [notice, setNotice] = useState({ kind: "idle", text: "" });
 			const [updateNotice, setUpdateNotice] = useState({ kind: "idle", text: "" });
 			const [updateInfo, setUpdateInfo] = useState(null);
@@ -4270,6 +4314,45 @@ body:not([data-ds-dark-theme]) .dshp-auth-ops button.primary{background:var(--ds
 					.finally(() => setDoctorBusy(false));
 			}, [doctorBusy]);
 
+			/* 2.0.2-0.2：发布渠道更新 + 有效期。check=查版本；install=下载覆盖（不重启）；settings=勾选 6h 自动检查。 */
+			const loadRelease = useCallback(() => {
+				apiJson("/dsh-purge-pro/release-update")
+					.then((d) => {
+						setReleaseInfo(d || null);
+						// 默认选中最新版（列表第一项），避免下拉空白。
+						const first = d && Array.isArray(d.versions) && d.versions[0] ? d.versions[0].version : "";
+						setReleasePick((cur) => cur || first);
+					})
+					.catch(() => { setReleaseInfo(null); });
+			}, []);
+			const doReleaseOp = useCallback((op, extra) => {
+				const tr = tRef.current;
+				if (releaseBusy) return;
+				setReleaseBusy(true);
+				apiJson("/dsh-purge-pro/release-update", {
+					method: "POST",
+					headers: { "content-type": "application/json" },
+					body: JSON.stringify({ op, ...(extra || {}) }),
+				})
+					.then((d) => {
+						setReleaseInfo((prev) => Object.assign({}, prev || {}, d || {}));
+						if (op === "install") {
+							if (d && d.ok) setNotice({ kind: "ok", text: tr("release.installed", { v: d.installedVersion || "" }) });
+							else setNotice({ kind: "error", text: tr("release.installFail", { error: (d && d.error) || "" }) });
+						}
+						if (op === "settings") setNotice({ kind: "ok", text: tr("release.saved") });
+					})
+					.catch((e) => {
+						setNotice({ kind: "error", text: tr("err.action", { action: "release-update", error: (e && e.message) || "" }) });
+					})
+					.finally(() => setReleaseBusy(false));
+			}, [releaseBusy]);
+			const toggleReleaseAuto = useCallback((on) => {
+				doReleaseOp("settings", { settings: { autoUpdate6h: Boolean(on) } });
+			}, [doReleaseOp]);
+
+			useEffect(() => { loadRelease(); }, [loadRelease]);
+
 			const saveOverride = useCallback(() => {
 				const tr = t;
 				const ticket = ++actionTicket.current;
@@ -4511,6 +4594,66 @@ body:not([data-ds-dark-theme]) .dshp-auth-ops button.primary{background:var(--ds
 									},
 								}, doctorReport),
 							) : null,
+							/* 2.0.2-0.2：有效期 + GitHub releases 更新卡片。 */
+							h("div", { className: "dshp-sub", style: { marginTop: 14 } },
+								h("h4", null, t("release.title")),
+								h("p", { className: "dshp-clean-description" }, t("release.hint")),
+								releaseInfo && releaseInfo.expiry ? h("p", {
+									className: "dshp-hint",
+									style: { margin: "6px 0 0", fontSize: 12, color: releaseInfo.expiry.valid ? "var(--dshp-mute)" : "var(--dshp-danger, #c44)" },
+								}, releaseInfo.expiry.message) : null,
+								releaseInfo && releaseInfo.expiry && !releaseInfo.expiry.valid ? h("p", {
+									className: "dshp-hint",
+									style: { margin: "6px 0 0", fontSize: 12, color: "var(--dshp-danger, #c44)", fontWeight: 600 },
+								}, t("release.expired")) : null,
+								h("div", { className: "dshp-row", style: { margin: "10px 0 0", alignItems: "center", gap: 8, flexWrap: "wrap" } },
+									h("label", { style: { display: "inline-flex", alignItems: "center", gap: 6, fontSize: 12, cursor: "pointer" } },
+										h("input", {
+											type: "checkbox",
+											checked: Boolean(releaseInfo && releaseInfo.settings && releaseInfo.settings.autoUpdate6h),
+											onChange: (e) => { toggleReleaseAuto(e.target.checked); },
+										}),
+										t("release.auto6h"),
+									),
+									h(Btn, { tiny: true, disabled: releaseBusy, onClick: loadRelease }, releaseBusy ? t("release.check.busy") : t("release.check")),
+									releaseInfo && releaseInfo.hasUpdate ? h(Btn, {
+										kind: "primary", tiny: true, disabled: releaseBusy,
+										onClick: () => { doReleaseOp("install"); },
+									}, t("release.install", { v: releaseInfo.remoteVersion || "" })) : null,
+								),
+								/* 版本选择：列出 GitHub 上的历史版本 + 最新版，选中后装指定版本。 */
+								releaseInfo && Array.isArray(releaseInfo.versions) && releaseInfo.versions.length > 0 ? h("div", {
+									className: "dshp-row", style: { margin: "10px 0 0", alignItems: "center", gap: 8, flexWrap: "wrap" },
+								},
+									h("span", { style: { fontSize: 12, color: "var(--dshp-mute)" } }, t("release.pick")),
+									h("select", {
+										className: "dshp-theme-select",
+										style: { width: "auto", minWidth: 180, fontSize: 12 },
+										value: releasePick || (releaseInfo.versions[0] && releaseInfo.versions[0].version) || "",
+										onChange: (e) => setReleasePick(e.target.value),
+									}, releaseInfo.versions.map((v) => h("option", { key: v.version, value: v.version },
+										`v${v.version}` +
+										(v.isLatest ? t("release.tagLatest") : "") +
+										(v.isCurrent ? t("release.tagCurrent") : "") +
+										(v.prerelease ? t("release.tagPre") : "") +
+										(v.publishedAt ? ` · ${String(v.publishedAt).slice(0, 10)}` : ""),
+									))),
+									h(Btn, {
+										tiny: true,
+										disabled: releaseBusy || !releasePick,
+										onClick: () => { doReleaseOp("install", { version: releasePick }); },
+									}, t("release.installPick", { v: releasePick || "" })),
+									h("a", {
+										href: (releaseInfo.versions.find((v) => v.version === releasePick) || {}).notesUrl || releaseInfo.notesUrl || `https://github.com/${releaseInfo.repo || "anyehttp/dsh-purge-pro"}/releases`,
+										target: "_blank", rel: "noreferrer",
+										style: { fontSize: 12, color: "var(--dshp-accent, #4a8)" },
+									}, t("release.openNotes")),
+								) : null,
+								releaseInfo && releaseInfo.pendingRestart ? h("p", {
+									style: { margin: "8px 0 0", fontSize: 12, color: "var(--dshp-warn, #b80)", fontWeight: 600 },
+								}, t("release.pendingRestart", { v: releaseInfo.pendingRestart.version || "" })) : null,
+								releaseInfo && !releaseInfo.hasUpdate && releaseInfo.ok ? h("p", { style: { margin: "8px 0 0", fontSize: 11, color: "var(--dshp-mute)" } }, t("release.latest")) : null,
+							),
 						),
 					),
 				),
@@ -23864,20 +24007,12 @@ const productTheme = createProductTheme();
 						}, t("dock.clean")),
 						h("button", {
 							type: "button",
-							className: "dshp-dock-tab" + (st.tab === "drill" && st.sub !== "rev" ? " on" : ""),
+							className: "dshp-dock-tab" + (st.tab === "drill" ? " on" : ""),
 							role: "tab",
-							"aria-selected": st.tab === "drill" && st.sub !== "rev" ? "true" : "false",
+							"aria-selected": st.tab === "drill" ? "true" : "false",
 							title: readDrillAuth() ? t("dock.drill") : (t("dock.drill") + " · " + t("dock.unauthorized")),
 							onClick: () => onTab("drill"),
 						}, t("dock.drill")),
-						h("button", {
-							type: "button",
-							className: "dshp-dock-tab" + (st.tab === "drill" && st.sub === "rev" ? " on" : ""),
-							role: "tab",
-							"aria-selected": st.tab === "drill" && st.sub === "rev" ? "true" : "false",
-							title: t("dock.rev"),
-							onClick: () => onTab("rev"),
-						}, t("dock.rev")),
 					),
 					h("span", { style: { flex: 1 } }),
 					h(ProductThemeControl, { t }),
@@ -23886,6 +24021,24 @@ const productTheme = createProductTheme();
 						: null,
 					h("button", { type: "button", onClick: () => { fullscreen.exit(); setDock({ open: false, authOpen: false, tab: "clean", pending: "tab" }); } }, t("dock.close")),
 				),
+				st.tab === "drill"
+					? h("div", { className: "dshp-dock-sub", role: "tablist" },
+						h("button", {
+							type: "button",
+							className: "dshp-dock-tab" + (st.sub !== "rev" ? " on" : ""),
+							role: "tab",
+							"aria-selected": st.sub !== "rev" ? "true" : "false",
+							onClick: () => setDock({ tab: "drill", sub: "drill", pending: "tab" }),
+						}, t("dock.drill")),
+						h("button", {
+							type: "button",
+							className: "dshp-dock-tab" + (st.sub === "rev" ? " on" : ""),
+							role: "tab",
+							"aria-selected": st.sub === "rev" ? "true" : "false",
+							onClick: () => setDock({ tab: "drill", sub: "rev", pending: "tab" }),
+						}, t("dock.rev")),
+					)
+					: null,
 				h("div", { className: "dshp-dock-body" }, body),
 				h("div", { className: "dshp-dock-resize-l", title: "拖动调整宽度", onMouseDown: startResizeLeft }),
 				h("div", { className: "dshp-dock-resize-r", title: "拖动调整宽度", onMouseDown: startResizeRight }),

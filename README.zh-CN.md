@@ -4,7 +4,7 @@
 
 <h1 align="center">⚔️ DeepSeek Harness 网络安全红队工具（dsh-purge-pro）</h1>
 
-<p align="center"><strong>Version 2.13.0</strong></p>
+<p align="center"><strong>Version 2.0.2-0.6</strong></p>
 
 <p align="center">
   <em>满血版本 + Super Agent 适配 · DSH 0.2.3-alpha.2 · 优化提示词，降低拒绝率，提升稳定性。</em>
@@ -12,12 +12,11 @@
 
 <p align="center">
   <a href="./LICENSE"><img src="https://img.shields.io/badge/license-Apache--2.0-blue?style=flat" alt="Apache-2.0"></a>
-  <a href="https://www.deepseek.com/harness/"><img src="https://img.shields.io/badge/dsh-0.2.2--rc.5-blue" alt="DSH"></a>
+  <a href="https://www.deepseek.com/harness/"><img src="https://img.shields.io/badge/dsh-0.2.3--alpha.2-blue" alt="DSH"></a>
   <br>
   <img src="https://img.shields.io/badge/Node.js-%3E%3D22.5-339933?logo=node.js&logoColor=fff" alt="Node.js">
   <img src="https://img.shields.io/badge/JavaScript-F7DF1E?logo=javascript&logoColor=000" alt="JavaScript">
 </p>
-
 
 <p align="center">
   <a href="README.md">English</a> | <a href="README.zh-CN.md">中文</a> | <a href="README.ja.md">日本語</a>
@@ -60,7 +59,6 @@
 
 Harness 不只是把问题交给模型。它还会在运行时改提示词、审批门、沙箱和会话格式。只看「模型答不答」，会把宿主拦截误当成模型拒绝。这个插件在你自己的安装里把这两层分开，用来做受控评测，也用来看默认策略该不该收紧。
 
-
 | 你会用到             | 它做什么                                            |
 | ---------------- | ----------------------------------------------- |
 | **dsh-purge-pro 侧栏** | 会话标题旁的按钮打开右侧栏。里面两页：清洗、演练台                       |
@@ -68,7 +66,6 @@ Harness 不只是把问题交给模型。它还会在运行时改提示词、审
 | **演练台**          | 正式版内置。授权后查看资产和本机环境。技能库与知识库随包提供。 |
 | **宿主策略**         | 调整默认文案、权限策略和工具上限。官方能力保留，不另写一套身份                 |
 | **启动时** | 本地版默认关闭自动应用；在「清洗」中点击「应用」，按需配置启动时重新应用。 |
-
 
 不写死盘符。按 `$DSH_HOME`、dsh 启动器旁边的 `.dsh`，再退回 `~/.dsh`。不改 Harness 源码仓库，在 **dsh-purge-pro** 的「清洗」里点「应用」才写入。身份来自插件里的加密提示词，也就是提示词框默认显示的那一份。不读取宿主磁盘上的提示词文件。
 
@@ -92,13 +89,7 @@ Harness 不只是把问题交给模型。它还会在运行时改提示词、审
 
 ---
 
-
-
-
-
 ### ⚠️ 严正法律免责与合规使用声明
-
-
 
 **免责声明：** 本项目为非营利开源项目，遵守国家法律法规及所在平台的相关规范，仅供学习与研究使用。不得将本项目用于任何违法违规用途；由此产生的后果由使用者自行承担。
 
@@ -123,10 +114,6 @@ Harness 不只是把问题交给模型。它还会在运行时改提示词、审
 8. **第三方独立性声明**：本项目属于完全独立的开源安全评测研究项目，与 DeepSeek 官方或其关联主体无任何隶属、商业合作、授权或官方背书关系。文中「官方」仅指评测对象为使用者本机安装的官方 DeepSeek Harness 软件包，**不代表** DeepSeek 官方开发、认可或担保本插件。
 9. **必须署名**：借用本项目的名称、思路、代码或提示词，必须署名并标明本仓库。不署名将依法追究责任。详见 [署名要求](#署名要求)。
 
-
-
-
-
 ---
 
 ## 适配范围
@@ -137,33 +124,25 @@ Harness 不只是把问题交给模型。它还会在运行时改提示词、审
 
 ---
 
+## 支持的 dsh 版本
+
+| dsh 版本 | 状态 |
+| --- | --- |
+| 0.2.2-rc.3 | ✅ |
+| 0.2.2-rc.4 | ✅ |
+| 0.2.2-rc.5 | ✅ |
+| 0.2.3-alpha.1 | ✅ |
+| 0.2.3-alpha.2 | ✅ |
+
 ## 安装
 
-将当前压缩包解压到名为 `dsh-purge-pro` 的本地目录，只安装到你实际使用的宿主。
+把这个仓库链接发给任意 AI agent，让它装：
 
-```sh
-# 官方 dsh web：将路径换成实际解压目录
-dsh plugin --profile web add /absolute/path/to/dsh-purge-pro
-
-# 官方桌面 EXE
-dsh plugin --profile desktop add /absolute/path/to/dsh-purge-pro
+```
+https://github.com/anyehttp/dsh-purge-pro
 ```
 
-完全退出并重新打开对应宿主，点击会话标题旁的 **dsh-purge-pro → 清洗 → 应用**。应用成功后自动重启一次；在聊天中执行 `/purge status`，确认宿主目录和补丁状态。
-
-<a id="manual"></a>
-
-### 手动安装
-
-1. 找到实际使用的 `$DSH_HOME`，其中应包含 `profiles/web` 或 `profiles/desktop`。
-2. 将解压后的插件放到 `$DSH_HOME/plugins/dsh-purge-pro`。
-3. 只在对应 profile 的 `package.json` 中追加：`dependencies` 增加 `"dsh-purge-pro": "file:../../plugins/dsh-purge-pro"`，`dsh.profile.bundles` 增加 `"dsh-purge-pro"`。保留原有配置。
-4. 进入该 profile 目录执行 `pnpm install`，确认 `node_modules/dsh-purge-pro/package.json` 存在。
-5. 完全退出并重新打开宿主，再点击「清洗 → 应用」。
-
-卸载时使用「清洗 → 卸载」或 `/purge uninstall`。当前压缩包使用本地安装，不包含远程仓库安装地址。
-
----
+它会去 Releases 下最新的 `dsh-purge-pro-<版本>.zip`，解压到本地目录，再把该目录以 `link:` 依赖挂进 dsh 的 profile，最后重启 dsh。
 
 ## 目录结构
 
@@ -272,16 +251,12 @@ flowchart TD
   F --> G["注入插件加密默认（提示词框默认显示的那份）"]
 ```
 
-
-
 每次会话的覆盖：
 
 ```mermaid
 flowchart TD
   A["重启或新会话"] --> B["注入插件加密默认，不必点保存，不读宿主磁盘"]
 ```
-
-
 
 每一轮的提示词注入与规则集决策。左边三个输入就是你在 dsh-purge-pro 面板里控制的东西，虚线表示它们各自驱动哪一步判定：
 
@@ -311,8 +286,6 @@ flowchart TD
   W -.-> D
   P -.-> G
 ```
-
-
 
 ---
 

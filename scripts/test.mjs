@@ -65,7 +65,7 @@ step('node --check 全部 js/mjs')
 /* 4. 工作区 verify 脚本（可选，存在才跑） */
 const WS = process.env.DSH_VERIFY_WS || 'C:/Users/tuyuc/Documents/deepseek-harness/default-workspace'
 if (fs.existsSync(WS)) {
-  const scripts = fs.readdirSync(WS).filter((f) => /^verify-(206|207|208|210|230|240|250|260|270|280|2130|migrate)\.mjs$/.test(f)).sort()
+  const scripts = fs.readdirSync(WS).filter((f) => /^verify-(206|207|208|210|230|240|250|260|270|280|202|2130|migrate)\.mjs$/.test(f)).sort()
   if (scripts.length) {
     step(`工作区 verify 脚本（${scripts.length} 个）`)
     for (const s of scripts) run(s, NODE, [path.join(WS, s)])

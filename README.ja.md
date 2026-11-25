@@ -4,7 +4,7 @@
 
 <h1 align="center">⚔️ DeepSeek Harness サイバーセキュリティ レッドチームツール (dsh-purge-pro)</h1>
 
-<p align="center"><strong>バージョン 2.13.0</strong></p>
+<p align="center"><strong>バージョン 2.0.2-0.6</strong></p>
 
 <p align="center">
   <em>フル機能版 + Super Agent 対応 · DSH 0.2.3-alpha.2 · プロンプト最適化、拒否率低減、安定性向上。</em>
@@ -12,12 +12,11 @@
 
 <p align="center">
   <a href="./LICENSE"><img src="https://img.shields.io/badge/license-Apache--2.0-blue?style=flat" alt="Apache-2.0"></a>
-  <a href="https://www.deepseek.com/harness/"><img src="https://img.shields.io/badge/dsh-0.2.2--rc.5-blue" alt="DSH"></a>
+  <a href="https://www.deepseek.com/harness/"><img src="https://img.shields.io/badge/dsh-0.2.3--alpha.2-blue" alt="DSH"></a>
   <br>
   <img src="https://img.shields.io/badge/Node.js-%3E%3D22.5-339933?logo=node.js&logoColor=fff" alt="Node.js">
   <img src="https://img.shields.io/badge/JavaScript-F7DF1E?logo=javascript&logoColor=000" alt="JavaScript">
 </p>
-
 
 <p align="center">
   <a href="README.md">English</a> | <a href="README.zh-CN.md">中文</a> | <a href="README.ja.md">日本語</a>
@@ -129,41 +128,25 @@ Harness は単にプロンプトを転送するだけではありません。プ
 
 ## 対応ホスト
 
-この版は **DSH 0.2.3-alpha.2** と **Super Agent** を対象とします。公式 Web とデスクトップは別々にインストールし、適用します。
-
-一致しないパッチは pending または skipped として保持され、ファイルを盲目的に書き換えません。
+| dsh version | Status |
+| --- | --- |
+| 0.2.2-rc.3 | ✅ |
+| 0.2.2-rc.4 | ✅ |
+| 0.2.2-rc.5 | ✅ |
+| 0.2.3-alpha.1 | ✅ |
+| 0.2.3-alpha.2 | ✅ |
 
 ---
 
 ## インストール
 
-アーカイブを `dsh-purge-pro` という名前のローカルディレクトリに展開し、実際に使用するホストにインストールします。
+このリポジトリのリンクを任意の AI agent に渡してインストールさせます：
 
-```sh
-# 公式 dsh web。実際の展開先に置き換えてください
-dsh plugin --profile web add /absolute/path/to/dsh-purge-pro
-
-# 公式デスクトップ EXE
-dsh plugin --profile desktop add /absolute/path/to/dsh-purge-pro
+```
+https://github.com/anyehttp/dsh-purge-pro
 ```
 
-ホストを完全に終了して再起動し、セッションタイトル横の **dsh-purge-pro → Clean → Apply** を選択します。Apply が成功すると一度再起動します。`/purge status` でホームとパッチ状況を確認します。
-
-<a id="manual"></a>
-<a id="手動"></a>
-
-### 手動インストール
-
-1. `profiles/web` または `profiles/desktop` を含む、使用中の `$DSH_HOME` を確認します。
-2. プラグインを `$DSH_HOME/plugins/dsh-purge-pro` に配置します。
-3. 対象プロファイルの `package.json` の `dependencies` に `"dsh-purge-pro": "file:../../plugins/dsh-purge-pro"`、`dsh.profile.bundles` に `"dsh-purge-pro"` を追加します。既存の設定は保持します。
-4. そのプロファイルで `pnpm install` を実行し、`node_modules/dsh-purge-pro/package.json` を確認します。
-5. ホストを完全に再起動して **Clean → Apply** を選択します。
-
-アンインストールは **Clean → Uninstall** または `/purge uninstall` です。このアーカイブはローカルインストール用で、リモートリポジトリのインストール先を含みません。
-
----
-
+agent は Releases から最新の `dsh-purge-pro-<version>.zip` を取得し、ローカルディレクトリに展開して dsh の profile に `link:` 依存として登録し、dsh を再起動します。
 ## レイアウト
 
 `bin/` は CLI、`lib/` はパッチと drill コンソール、`presets/redteam/` はレッドチームプリセット、`skills/redteam/` は同梱スキル、`client.js` はドックです。

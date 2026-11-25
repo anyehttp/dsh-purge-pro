@@ -1,3 +1,10 @@
+# 2.0.2-0.8（上游 2.0.2 · pro 0.8）
+
+**补 0.7 的自愈缺口：老用户预设里没有「需求规格先行」段，等于功能不生效。**
+
+- `lib/dev/index.js` 新增 `ensureSpecSection()`，在 `repairExistingPresetFile()` 里作为第三步：老预设缺 `## 需求规格先行` 段就按锚点（`## 作业流程` 之前）插入，幂等。
+- 实跑验证：本机 live 预设 `C:\Users\tuyuc\.dsh\.agent-presets\dev\agent.cordis.yml` 由 7189 B → 7830 B，`repaired=[tool-names, spec-section]`，`dev_spec_*` / `dev_rea_*` / 需求规格段全部就位。
+- 其余同 0.7：dev_spec 三工具 + 模糊词检测 + 开工闸门、dev-rea 技能与 4 条配方、dev-spec 七问技能、预设硬约束、17 个 dev 工具、15 篇 dev 技能。
 # 2.0.2-0.7（上游 2.0.2 · pro 0.7）
 
 **开发模式补「需求规格」与「参考实现分析」——用户只会许愿，得让 AI 把许愿变成准确的东西。**

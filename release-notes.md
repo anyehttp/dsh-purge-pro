@@ -1,3 +1,15 @@
+# 2.0.2-0.7（上游 2.0.2 · pro 0.7）
+
+**开发模式补「需求规格」与「参考实现分析」——用户只会许愿，得让 AI 把许愿变成准确的东西。**
+
+- 新表 `dev_spec` + 三个工具 `dev_spec_save` / `dev_spec_get` / `dev_spec_check`：把「我想要个好用的工具」写成 问题/用户/任务/必须有/绝对不做/验收/假设 七段，返回 `missing`（缺什么）、`vague`（哪条没法验收）、`ready`（能不能开工）。验收条数少于 must 条数也会被抓。
+- 模糊词检测：`好用/美观/流畅/高级/稳定/简洁/类似/优化一下` 等 20 个词进 `VAGUE_WORDS`，出现在 must/acceptance/jobs/problem 里直接报 `vague`，逼着换成可观察的结果。
+- 新技能 `dev-spec`：七问（谁用/现在怎么凑合/第一件事/怎么算成了/确定不要什么/像什么现成东西/什么时候要）+ **用户答不上时 AI 怎么替他答**的推断规则 + 三条铁律 + 完整范例 + 常见错法。
+- REA 接进开发模式：`lib/dev/rea-bridge.js`（3 条知识 + 4 条配方：拆 Electron / 拆 APK / 拆原生 / 与规格对齐）+ 工具 `dev_rea_status`（探测 rea/npx/node 并给降级路径）与 `dev_rea_recipe`（取配方，`{target}` 自动回填）。
+- 新技能 `dev-rea`：用户说「像 X 那样」时，把参考软件拆开读成 3–7 条功能，再翻译成 must/acceptance；含「行为 vs 界面」「不做会怎样」「我是不是在替用户判断」三条翻译规则。
+- 预设硬约束：`presets/dev/agent.cordis.yml` 新增「需求规格先行」段——`ready=true` 且 `confirmed=true` 之前不许写实现代码；急着要就砍 must 到 2–3 条，不许跳过规格。指挥职责工具清单补 `dev_spec_*` / `dev_rea_*`。
+- 老用户升级自愈：`renderToolNames()` 会把旧清单里的工具行补成新清单，不用手工改预设。
+- 验证：新增 `verify-dev-spec.mjs`（20 项：空规格/模糊词/写清后就绪/version 递增/confirmed/验收不足/项目不存在抛错/stats/REA 数据/17 工具注册），已接入 `scripts/test.mjs`；`verify-2130` 同步到 17 工具 / 15 技能。
 # 2.0.2-0.6（上游 2.0.2 · pro 0.6）
 
 **自动更新改成「有新版就自动装」；修自动更新找不到包根。**

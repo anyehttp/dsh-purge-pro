@@ -27,7 +27,7 @@ enabled: true
 
 ```bash
 # 1) 看我有什么（凭据/哈希/域信息）
-#    redteam_credential_list / redteam_access_list / redteam_asset_query
+#    redteam_credential(op="list") / redteam_access(op="list") / redteam_asset(op="query")
 # 2) 枚举域环境（有域账号后）
 impacket-GetADUsers <domain>/<user>:<pass> -dc-ip <DC_IP> -all
 impacket-GetADComputers <domain>/<user>:<pass> -dc-ip <DC_IP>
@@ -58,7 +58,7 @@ impacket-secretsdump <domain>/<admin>:<pass>@<DC_IP> -just-dc
 #    哈希拿到后用 credential-attack 离线破解，或直接 PtH（见下）
 ```
 
-**输出处理**：dump 出的 `NTLM` 哈希逐条 `redteam_credential_add`（`source=凭据转储`，
+**输出处理**：dump 出的 `NTLM` 哈希逐条 `redteam_credential(op="add")`（`source=凭据转储`，
 明文的口令写 `secret_value`，哈希写 `note` 或 `secret_value` 并标注类型），文件存 `runs/`。
 
 ## 二、Pass-the-Hash（PtH，不用破解直接横向）
@@ -143,8 +143,8 @@ ssh -i "$KEY" -o BatchMode=yes -o StrictHostKeyChecking=accept-new <user>@<host>
 # 经隧道示例：ssh -i "$KEY" -o ProxyCommand='nc -X 5 -x 127.0.0.1:1080 %h %p' <user>@<内网IP> 'id'
 ```
 
-- 私钥权限 600，只把**路径**写进 `redteam_credential_add` 的 `secret_ref`，不写私钥内容；
-- `redteam_access_add` 记 `method=ssh`、`username`、`session_ref=<私钥路径>`；
+- 私钥权限 600，只把**路径**写进 `redteam_credential(op="add")` 的 `secret_ref`，不写私钥内容；
+- `redteam_access(op="add")` 记 `method=ssh`、`username`、`session_ref=<私钥路径>`；
 - `redteam_cleanup` 记 `kind=ssh_key`、`location=<用户@host>`、`status=kept`（这是有意保留给用户的入口）；
 - 目标没有 SSH / 禁止密钥登录：回退 RDP 或 WebShell，不要强改 sshd 配置；
 - 写 key 是持久化动作：只对授权目标做，记录指纹，交付说明里列出保留的 key。
@@ -157,19 +157,19 @@ ssh -i "$KEY" -o BatchMode=yes -o StrictHostKeyChecking=accept-new <user>@<host>
    优先 `wmiexec`/`atexec`，控制频率，别对整段做暴力横向。
 3. **不要把自己打锁**：域账号连续失败会锁定策略；先用现成凭据复用，弱口令爆破按技能 `credential-attack` 的限流纪律。
 4. **破坏性操作禁止**：不要停服务、不要改系统配置、不要删日志（除非演练明确要求且用户同意）。
-5. **每台新主机都要登记**：`redteam_asset_add`（内网资产，`scope` 自动 internal），
-   访问成功 `redteam_access_add`，凭据 `redteam_credential_add`。
+5. **每台新主机都要登记**：`redteam_asset(op="add")`（内网资产，`scope` 自动 internal），
+   访问成功 `redteam_access(op="add")`，凭据 `redteam_credential(op="add")`。
 
 ## 八、输出与落库（强制）
 
-1. **每台成功横向的主机记分**：`redteam_score_hit`（`server-host`），`evidence` 写
+1. **每台成功横向的主机记分**：`redteam_score(op="hit")`（`server-host`），`evidence` 写
    「源主机 → 目标主机:端口｜用什么凭据/哈希｜执行结果」（如 `10.0.0.5 → 10.0.0.9:445｜PtH 本地管理员哈希｜whoami=nt authority\system`）。
 2. **核心系统记分**：打到域控/堡垒机/运维平台/数据库集群 → `central-system`；
    拿到大量数据 → `bigdata-system`（**必须写实际条数，≥100 万条才算**）。
-3. **凭据落库**：`redteam_credential_add`，`source` 写清（`凭据转储`/`Kerberoasting`/`AS-REP`/`凭据复用`/`离线破解`），
+3. **凭据落库**：`redteam_credential(op="add")`，`source` 写清（`凭据转储`/`Kerberoasting`/`AS-REP`/`凭据复用`/`离线破解`），
    `tool` 写实际命令原文，明文口令写 `secret_value`，文件路径写 `secret_ref`。
-4. **访问会话落库**：`redteam_access_add`（`method=smb`/`wmi`/`pth`/`kerberos`/`ssh`/`rdp`）。
-5. 记分时把实际命令/回显放进 `redteam_score_hit` 的 `command`/`result`，不需要再单独写 chain。
+4. **访问会话落库**：`redteam_access(op="add")`（`method=smb`/`wmi`/`pth`/`kerberos`/`ssh`/`rdp`）。
+5. 记分时把实际命令/回显放进 `redteam_score(op="hit")` 的 `command`/`result`，不需要再单独写 chain。
    **`tool` 写实际命令原文**（含 `-hashes`、`-k -no-pass` 等关键参数，以及 `proxychains4 -f ...` 前缀），
    `result` 写回显摘要——报告要能照着复现。
-6. **回填知识库**：验证有效的通用利用脚本 `redteam_poc_add`（带 `category` + `engagement` + `asset_target` + `verified_note`，脱敏）。
+6. **回填知识库**：验证有效的通用利用脚本 `redteam_poc(op="add")`（带 `category` + `engagement` + `asset_target` + `verified_note`，脱敏）。

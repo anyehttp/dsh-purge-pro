@@ -1,9 +1,3 @@
-/**
- * 把 lib/redteam/client.js 抽成可嵌入的工厂片段，
- * 写进 client.js 里的 DSH_PURGE_DRILL 标记之间。
- *
- * 用法：node scripts/build-client.mjs
- */
 import { readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -41,7 +35,6 @@ function embedJavaScript(source, markerBegin, markerEnd, script, factoryMarker) 
 }
 raw = embedJavaScript(raw, THEME_BEGIN, THEME_END, sharedThemeJs, "factory: (require) => {");
 raw = embedJavaScript(raw, "/* __DSH_PURGE_FULLSCREEN_BEGIN__ */", "/* __DSH_PURGE_FULLSCREEN_END__ */", fullscreenJs, "factory: (require) => {");
-// Keep authored styles separate while shipping the same dependency-free bundle.
 const escapeTemplateCss = (css) => css.replaceAll("\\", "\\\\").replaceAll("`", "\\`").replaceAll("${", "\\${");
 function embedStyles(source, declaration, marker, css) {
 	const cssStart = source.indexOf(declaration);
@@ -75,15 +68,12 @@ const end = raw.lastIndexOf(endMark);
 if (end < 0) throw new Error("cannot find factory end in drill client");
 let body = raw.slice(start + startMark.length, end);
 
-// 去掉末尾 exports（return 已在 endMark 外）
 body = body
 	.replace(/\n\s*exports\.apply\s*=\s*apply\s*\n/, "\n")
 	.replace(/\n\s*exports\.inject\s*=\s*inject\s*\n/, "\n");
 
-// 替换 apply(ctx)：不再自己注册槽位，只导出 Panel / CSS / 状态
 const applyAt = body.lastIndexOf("function apply(ctx) {");
 if (applyAt < 0) throw new Error("apply(ctx) not found in drill client");
-// apply() 本体没有嵌套函数花括号冲突到 CSS（CSS 在前面），用括号深度即可
 let d = 0;
 let j = body.indexOf("{", applyAt);
 for (; j < body.length; j += 1) {

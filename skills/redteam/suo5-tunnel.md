@@ -11,7 +11,7 @@ enabled: true
 # suo5 内网隧道
 
 > **打进内网的标准通道只有这一条**：拿到 WebShell/RCE 后**必须**先用 suo5 建 socks5 隧道，
-> 把隧道登记进库（`redteam_tunnel_add` kind=suo5）并用 `redteam_session_check` 验证真的通，
+> 把隧道登记进库（`redteam_tunnel(op="add")` kind=suo5）并用 `redteam_sessions(op="check")` 验证真的通，
 > 然后才谈内网测绘与横向。**没有隧道就不要手搓内网探测脚本**——手搓既慢又容易把入口打死。
 > 隧道入口的 WebShell 必须是冰蝎马/哥斯拉马（见技能 `webshell-toolkit`），否则用户无法复用。
 
@@ -51,13 +51,13 @@ curl -s --socks5 127.0.0.1:1080 "http://10.0.0.8:8080/api/user/1" -H "Cookie: JS
 ## 内网扫描节奏（避免告警）
 - 先 `/24` 存活探测（`nmap -sn` 经隧道或 ICMP），再对存活主机做常见端口。
 - 速率降到 `-T2 --max-rate 50`，避免 IDS 触发。
-- 新发现的资产全部 `redteam_asset_add`（会自动按 /24 建 C 段），并标 `provenance="active"`、`tool="suo5+nmap"`。
+- 新发现的资产全部 `redteam_asset(op="add")`（会自动按 /24 建 C 段），并标 `provenance="active"`、`tool="suo5+nmap"`。
 
 ## 落库
-- **建好立刻登记（强制）**：`redteam_tunnel_add`（`kind=suo5`、`listen=127.0.0.1:1080`、`entry=<WebShell URL>`、`reach=可达网段`、`command=完整启动命令`），`webshell_id` 指向对应的 WebShell 记录；随后 `redteam_session_check` 实测连通性，确认 status=active 再往下走。
-- 隧道用 `redteam_tunnel_add` 登记（`command`/`entry_kind` 写清），不需要再写 chain。
+- **建好立刻登记（强制）**：`redteam_tunnel(op="add")`（`kind=suo5`、`listen=127.0.0.1:1080`、`entry=<WebShell URL>`、`reach=可达网段`、`command=完整启动命令`），`webshell_id` 指向对应的 WebShell 记录；随后 `redteam_sessions(op="check")` 实测连通性，确认 status=active 再往下走。
+- 隧道用 `redteam_tunnel(op="add")` 登记（`command`/`entry_kind` 写清），不需要再写 chain。
 - 每个内网资产、每次成功登录、每条凭据分别落库（asset/access/credential）。
-- 隧道掉了用 `redteam_tunnel_update` 标 down；不要留一个"看起来在跑其实不通"的隧道给后续角色踩空。
+- 隧道掉了用 `redteam_tunnel(op="update")` 标 down；不要留一个"看起来在跑其实不通"的隧道给后续角色踩空。
 
 ## 注意事项
 - 隧道端点文件用完后按需清理，恢复目标原状。

@@ -1,14 +1,3 @@
-/**
- * 红队锚点门。
- *
- * 只接梁神两阶段里这一段，不接两工具裁剪，也不切 PTC：
- * 第一段思考要像官方 Minimal（含 we、不含 let me）才放开输出上限；
- * 锚不住则最多 4 步。上限 1024 token，放开后拆掉，避免焊死在后面的请求上。
- * 上下文压缩把模型可见的表面整段重写，压缩后再关上，直到新的锚点或再走满 4 步。
- *
- * 红队指挥和执行角色一直看见原来的工具和人设。放开之后，整篇工作区说明
- * 改成点名文件路径，需要时再读。
- */
 export const name = 'dsh-purge-pro-redteam-anchor'
 
 const INSTRUCTION_FROM_RE = /(?:^|\n) *(?:Additional |Updated )?Instructions from: ([^\n]+)/g
@@ -17,7 +6,6 @@ export function countWord(text, regex) {
   return [...String(text ?? '').matchAll(regex)].length
 }
 
-/** 第一段思考：有 we、没有 let me，才算锚住。 */
 export function classifyReasoning(text) {
   const trimmed = String(text ?? '').trim()
   const we = countWord(trimmed, /\bwe\b/gi)
@@ -33,15 +21,9 @@ export function hasAnchoredReasoning(content) {
   return first !== undefined && classifyReasoning(first.text).label === 'minimal-like'
 }
 
-/**
- * a) 用过工具且锚住，或已经走满 maxBootstrapSteps → 放开；
- * b) 用过工具，这一轮结束，且 promoteAfterFirstResponse → 放开；
- * c) 没有工具调用但已经回答，且 promoteAfterFirstResponse → 放开。
- */
 export function decidePromotion(state, config) {
   if (state.toolCalled && config.anchorGate !== true) return true
   if (state.toolCalled && config.anchorGate === true && (state.anchored || state.steps >= config.maxBootstrapSteps)) return true
-  /* 红队指挥首轮必调工具；英文思考常写 I need 过不了 we 锚，但仍应在少量 step 后放开输出上限 */
   if (state.toolCalled && config.anchorGate === true && state.steps >= 1 && config.promoteAfterFirstResponse === true) return true
   if (state.toolCalled && config.anchorGate === true && config.promoteAfterFirstResponse === true && state.turnEnded) return true
   if (!state.toolCalled && state.responded && config.promoteAfterFirstResponse === true) return true

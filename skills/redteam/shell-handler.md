@@ -124,7 +124,7 @@ msf6 > exploit -j
 # 之后 proxychains 指向 127.0.0.1:1080 即可进内网
 ```
 > ⚠️ 记分口径：**只有自己 VPS 上的代理不算隧道**。通过 meterpreter autoroute 打到的内网目标属于
-> `entry_kind=target-agent`（经目标已控进程转发），登记 `redteam_tunnel_add` 时必须说清目标侧那一端。
+> `entry_kind=target-agent`（经目标已控进程转发），登记 `redteam_tunnel(op="add")` 时必须说清目标侧那一端。
 
 ## 六、纪律（必须遵守）
 
@@ -133,16 +133,16 @@ msf6 > exploit -j
 3. **反弹 shell 是"目标主动外连"**：目标出网受限时先试 HTTP(S) 出网（80/443/8080），
    完全不出网就只能走 WebShell + 隧道（`suo5-tunnel`）。
 4. **不要在生产系统跑会重启服务的载荷**；提权/内核漏洞类操作先评估重启风险。
-5. **会话要登记**：拿到 shell 立刻 `redteam_session_check` 后面能用；隧道登记见 `redteam_tunnel_add`。
+5. **会话要登记**：拿到 shell 立刻 `redteam_sessions(op="check")` 后面能用；隧道登记见 `redteam_tunnel(op="add")`。
 
 ## 七、输出与落库（强制）
 
-1. **拿到回连会话立刻记分**：`redteam_score_hit`（`server-host` / `server-host`），`evidence` 写「资产｜shell 类型与权限」（如 `10.0.0.5｜root shell（uid=0）`）。
-2. **会话落库**：`redteam_access_add`（`method=reverse-shell`，写清 `target`、`user`、`privilege`、监听地址与端口）。
-3. **隧道落库**（若通过它进了内网）：`redteam_tunnel_add`，`entry_kind` 必须说清目标侧那一端
+1. **拿到回连会话立刻记分**：`redteam_score(op="hit")`（`server-host` / `server-host`），`evidence` 写「资产｜shell 类型与权限」（如 `10.0.0.5｜root shell（uid=0）`）。
+2. **会话落库**：`redteam_access(op="add")`（`method=reverse-shell`，写清 `target`、`user`、`privilege`、监听地址与端口）。
+3. **隧道落库**（若通过它进了内网）：`redteam_tunnel(op="add")`，`entry_kind` 必须说清目标侧那一端
    （`target-outbound`=目标反弹/目标跑 frp 客户端、`target-http`=经目标 WebShell 的 suo5、`target-agent`=经目标已控进程转发），
-   然后 `redteam_session_check` 实测连通性。
-4. 记分时把实际命令/回显放进 `redteam_score_hit` 的 `command`/`result`，不需要再单独写 chain。
+   然后 `redteam_sessions(op="check")` 实测连通性。
+4. 记分时把实际命令/回显放进 `redteam_score(op="hit")` 的 `command`/`result`，不需要再单独写 chain。
    `tool` 写**实际命令原文**（含完整反弹命令或 MSF 配置），`result` 写回显摘要（如 `uid=0(root) gid=0(root)`）。
 5. **交付给用户能复用的入口**：优先落地**冰蝎马/哥斯拉马**（技能 `webshell-toolkit`）——用户能在控制台直连操作；
    临时反弹会话要说明"这是一次性会话，非交付入口"。

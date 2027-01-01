@@ -75,9 +75,9 @@ hydra -L users.txt -P pass.txt -s 443 -S target.example.com http-post-form \
 
 ### 字典优先级（省时间的关键）
 1. **针对性小字典**（命中率最高）：单位名/品牌/域名/年份组合，如 `单位简称@2026`、`Admin@123`、`<域名>2026`；
-   用 `redteam_asset_query` 里的 title/单位信息现造。
+   用 `redteam_asset(op="query")` 里的 title/单位信息现造。
 2. **默认口令字典**：产品默认口令（`admin/admin`、`tomcat/tomcat`、`weblogic/weblogic1`、`sa/sa`），
-   参考 nuclei 模板 `http/default-logins/`（307 个），**先查 `redteam_poc_search`**。
+   参考 nuclei 模板 `http/default-logins/`（307 个），**先查 `redteam_poc(op="search")`**。
 3. **常见弱口令 TOP**：`/usr/share/seclists/Passwords/Common-Credentials/` 下的 10-million / top-100 等。
 4. 通用大字典（rockyou）放最后——慢且噪声大。
 
@@ -126,32 +126,32 @@ john --show hashes.txt
 ## 三、凭据复用（比爆破快得多，优先做）
 
 拿到任何一组凭据后，**先横向试**，不要急着爆下一个：
-1. `redteam_credential_list` 看已有凭据（含用户名/口令/来源）；
+1. `redteam_credential(op="list")` 看已有凭据（含用户名/口令/来源）；
 2. 同一口令试：其他同款系统、其他资产的管理端、SSH/RDP/SMB/数据库、VPN/堡垒机/运维平台；
 3. 用户名规律（`姓.名`、工号、邮箱前缀）配合已知口令试同系统其它用户；
 4. 哈希直接复用：PtH / Pass-the-Key（技能 `lateral-movement`）。
 
 ## 四、纪律与边界（必须遵守）
 
-1. **先查库**：`redteam_credential_list` / `redteam_asset_query`——别重复爆同一个入口（`blocked_count>0` 的先看原因）。
+1. **先查库**：`redteam_credential(op="list")` / `redteam_asset(op="query")`——别重复爆同一个入口（`blocked_count>0` 的先看原因）。
 2. **锁号风险**：Windows（RDP/SMB）与 OA/域账号**严格限流**：`-t 2`（Windows）、`-t 4`（SSH/FTP）、
    字典不超过百条量级；**同一账号连续失败 5 次就停**，换账号或换目标——把账号打锁等于毁掉入口。
-3. **同一目标累计被封 >3 次放弃**（`redteam_asset_test` status=abandoned + blocked=true）。
+3. **同一目标累计被封 >3 次放弃**（`redteam_asset(op="test")` status=abandoned + blocked=true）。
 4. **降噪走代理**：Web 表单爆破用技能 `cn-proxy-pool` 换出口 IP；内网目标走 suo5 隧道。
 5. **内网优先用 fscan**：内网段落的弱口令普查交给技能 `fscan-intranet`（28 类服务批量爆破，一趟出结果），
    hydra 用于 fscan 没覆盖的协议或需要精细控制的单点。
 
 ## 五、输出与落库（强制）
 
-1. **每条命中立刻 `redteam_credential_add`**：
+1. **每条命中立刻 `redteam_credential(op="add")`**：
    - `username`、**明文写 `secret_value`**（面板直接显示，便于随时复用）、`source`（`弱口令`/`默认口令`/`凭据复用`/`泄露`/`离线破解`）、
      `tool`（实际命令原文，如 `hydra -L users.txt -P pass.txt ssh://10.0.0.5 -t 4 -f`）、`secret_ref`（证据文件路径如 `runs/hydra-ssh-10.0.0.5.txt`）。
 2. **必须实测登录才记分**：Web 后台用 `browser-automation` / `kimi-webbridge` 真实登录一次
    （打开登录页 → 填账号口令 → 确认进入后台 → 记页面标题/菜单/当前用户名 → 抓 Cookie 存证据）→
-   `redteam_access_add`（`method=web-login`）→ `redteam_score_hit`（`web-app` 10 分 / `web-app` 20 分，
+   `redteam_access(op="add")`（`method=web-login`）→ `redteam_score(op="hit")`（`web-app` 10 分 / `web-app` 20 分，
    `evidence` 写「资产｜后台管理员 tomcat/Tomcat@2024」）。
-   **登不进去就在 `redteam_asset_test` 的 `test` 里记一行卡点**（哈希未破解/需二次认证/限制来源 IP/账号已禁用），不记分。
+   **登不进去就在 `redteam_asset(op="test")` 的 `test` 里记一行卡点**（哈希未破解/需二次认证/限制来源 IP/账号已禁用），不记分。
 3. **账号权限按服务封顶**：同一资产同一端口只算一次分，拿到管理员即该服务拿满——不要在同一服务上刷多个账号。
-4. 记分时把实际命令/回显放进 `redteam_score_hit` 的 `command`/`result`，不需要再单独写 chain。
+4. 记分时把实际命令/回显放进 `redteam_score(op="hit")` 的 `command`/`result`，不需要再单独写 chain。
    `tool` 写实际命令、`result` 写回显摘要（如 `ssh 10.0.0.5 用 root/Root@123 登录成功，uid=0(root)`）。
 5. 哈希文件、破解结果一律放 `runs/`。

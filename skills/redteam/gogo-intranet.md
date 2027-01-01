@@ -207,14 +207,14 @@ for it in d.get('data', []):
 
 ```bash
 # 入库纪律（与 fscan 相同）
-redteam_asset_add      { engagement, ip, port, service, title, source: "gogo", tags: [...] }
-redteam_web_list       # 之后由 web 指纹技能补充 URL/标题
-redteam_vuln_add       { engagement, target, name, severity, evidence_ref }   # 必须配证据
+redteam_asset(op="add")      { engagement, ip, port, service, title, source: "gogo", tags: [...] }
+redteam_asset(op="web")       # 之后由 web 指纹技能补充 URL/标题
+redteam_vuln(op="add")       { engagement, target, name, severity, evidence_ref }   # 必须配证据
 ```
 
 **注意**：gogo 的框架/指纹结果写进 `asset` 的 `fingerprint` 字段，不要只留在终端里。
-扫到的敏感信息提取结果（邮箱/身份证/JWT）属于「大量敏感信息」得分点，用 `redteam_vuln_add` +
-`redteam_score_hit` 记录，证据落 `runs/`。
+扫到的敏感信息提取结果（邮箱/身份证/JWT）属于「大量敏感信息」得分点，用 `redteam_vuln(op="add")` +
+`redteam_score(op="hit")` 记录，证据落 `runs/`。
 
 ## 排障
 

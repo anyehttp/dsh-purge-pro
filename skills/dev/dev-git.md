@@ -1,10 +1,10 @@
 ---
 name: dev-git
-description: 用 Git 管理开发版本：提交规范、分支策略、回滚、与 dev_commit_add 台账对齐。任何改动落盘后先 commit 再继续。
-whenToUse: 需要 git init/add/commit/branch/merge/rebase/revert/reset、写 commit message、处理冲突、回滚坏提交时。
-role: assistant
+description: 何时用：要 commit、开分支、合并、rebase、处理冲突、回滚坏提交，或把提交记进开发台账；改动已落盘但还没提交。
+whenToUse: 需要 git init/add/commit/branch/merge/rebase/revert/reset, 写 commit message, 处理冲突, 回滚或撤销一次提交, 改动落盘后要提交并调 dev_commit_add 记账, 用户说"提交一下""回滚""开个分支"
+role: 版本管理
 category: dev
-tags: [git, version-control, commit, branch, rollback]
+tags: git, version-control, commit, branch, rollback
 enabled: true
 ---
 
@@ -36,7 +36,7 @@ enabled: true
 
 ## 分支策略（单人/小团队够用）
 
-- `main`：始终可发布，禁止直接提交。新改动一律开分支，验证通过再合回。
+- `main`：始终可发布，除首次初始化提交外禁止直接提交（`git init` 后的那一次初始提交落在 main 上是正常的）。新改动一律开分支，验证通过再合回。
 - 分支命名：`feat/<描述>`、`fix/<描述>`、`chore/<描述>`。
 - 合回前先拉最新：`git fetch origin && git rebase origin/main`（本地分支）；有冲突解决后 `git rebase --continue`。
 - 完成一个功能合一个分支，别让分支活过一天。

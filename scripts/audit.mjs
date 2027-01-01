@@ -1,8 +1,3 @@
-/**
- * 边界测试（2.3.1 起随包发布）。
- * 只跑临时目录（不碰真库），断言全部写成「期望行为」，失败的会打印在当前实现里的真实表现。
- * 用法：node audit-230.mjs <插件目录>
- */
 import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
@@ -10,8 +5,6 @@ import { fileURLToPath, pathToFileURL } from 'node:url'
 import { DatabaseSync } from 'node:sqlite'
 
 const HERE = path.dirname(fileURLToPath(import.meta.url))
-/* ?? `node scripts/audit.mjs`???????????`node scripts/audit.mjs <???>`?
-   ????? cwd ? '.'?????? lib/ ??????????????? */
 const ARG = process.argv[2] ? path.resolve(process.argv[2]) : ''
 const P = ARG && fs.existsSync(path.join(ARG, 'lib')) ? ARG : path.resolve(HERE, '..')
 const imp = (rel) => import(pathToFileURL(path.join(P, rel)).href)
@@ -31,7 +24,6 @@ function check(name, ok, detail = '') {
 const tmpRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'audit230-root-'))
 const tmpHome = fs.mkdtempSync(path.join(os.tmpdir(), 'audit230-home-'))
 
-/* ---------------- A. playbook ---------------- */
 console.log('\n[A] playbook')
 const dbA = new DatabaseSync(':memory:')
 const s1 = playbook.seedPlaybooks(dbA)
@@ -52,7 +44,6 @@ check('A7 advance 非法 status ok=false', advBad.ok === false)
 const advUnknown = playbook.advancePlaybookRun(dbA, 999999, {})
 check('A8 advance 未知 run ok=false', advUnknown.ok === false)
 
-/* 走完 5 步 */
 let cur = run1
 let guard = 0
 while (!cur.finished && guard < 10) { cur = playbook.advancePlaybookRun(dbA, run1.run_id, { status: 'done' }); guard += 1 }
@@ -73,7 +64,6 @@ const matched = playbook.matchPlaybooks(dbA, { text: 'nginx 80 443' })
 check('A14 text 里含服务名能命中文档权重', matched[0].score > 0, JSON.stringify(matched.slice(0, 2)))
 check('A15 runState 能读回 done 序列', (() => { const st = playbook.playbookRunState(dbA, run1.run_id); return Boolean(st) && st.run.status === 'finished' && Array.isArray(st.steps) && st.steps.filter((x) => x.done).length >= 4 })(), JSON.stringify(playbook.playbookRunState(dbA, run1.run_id)).slice(0, 220))
 
-/* ---------------- B. attack-graph ---------------- */
 console.log('\n[B] attack-graph')
 const store = new storeMod.RedteamStore(tmpRoot)
 const eng = store.openEngagement('audit', [])
@@ -117,7 +107,6 @@ check('B11 环上 BFS 终止', (() => { const x = graph.planAttack(store, eng.id
 const p4 = graph.planAttack(store, eng.id, { maxHops: 999, limit: 999 })
 check('B12 maxHops/limit 有上限钳制', p4.paths.length <= 20)
 
-/* ---------------- C. kb ---------------- */
 console.log('\n[C] kb')
 check('C1 空 q → ok=false', kb.kbSearch(store, eng.id, { q: '' }).ok === false)
 const r1 = kb.kbSearch(store, eng.id, { q: 'nginx', scope: 'nonsense', limit: 999 })
@@ -133,7 +122,6 @@ check('C7 kbMap 缺底库时仍返回结构（cves 空 + advice）', m1.ok !== f
 check('C8 formatKb 对 ok=false 返回错误串', typeof kb.formatKb({ ok: false, error: 'x' }) === 'string')
 check('C9 全 0 命中给出 notes 提示', (() => { const r = kb.kbSearch(store, eng.id, { q: 'zzz-not-exist-zzz' }); return r.ok === true && Array.isArray(r.notes) && r.notes.length > 0 && kb.formatKb(r).includes('提示：') })(), JSON.stringify(kb.kbSearch(store, eng.id, { q: 'zzz-not-exist-zzz' }).notes))
 
-/* ---------------- D. 人设迁移 ---------------- */
 console.log('\n[D] persona migration')
 const bundled = core.defaultOverrideText()
 const oldDefault = bundled.replace(/小y/g, 'IrisCode').replace(/^这一版/m, '这一版')
@@ -141,23 +129,18 @@ check('D1 bundled 含小y且不含旧自称', bundled.includes('小y') && !bundl
 const w = (p, s) => { fs.mkdirSync(path.dirname(p), { recursive: true }); fs.writeFileSync(p, s, 'utf8') }
 fs.mkdirSync(path.join(tmpHome, 'dsh-purge-pro'), { recursive: true })
 
-/* 1) 用户手写、不带 ChatML 头 → 必须保住 */
 const userText = '我自己的规则：只回中文。'
 check('D2 用户手写（无 ChatML 头）保住', core.isKeepableUserOverride(tmpHome, userText) === true)
 
-/* 2) 老默认稿（带 ChatML 头 + 旧人设名）→ 允许迁移 */
 const legacy = `<|im_start|>system:<project_instructions>\n\nYour working name is IrisCode. 你是主人的人。`
 check('D3 老默认稿允许被迁移', core.isKeepableUserOverride(tmpHome, legacy) === false)
 
-/* 3) explicitSave 的稿即便长得像默认也必须保住 —— 这是「点保存」的承诺 */
 core.writeOverrideState ? null : null
 await core.markOverrideCustomized(tmpHome, false, bundled, { explicitSave: true })
 check('D4 explicitSave=true 的旧式稿必须保住', core.isKeepableUserOverride(tmpHome, legacy) === true, `实际 keepable=${core.isKeepableUserOverride(tmpHome, legacy)}`)
 
-/* 4) 空稿不保 */
 check('D5 空稿不保', core.isKeepableUserOverride(tmpHome, '   ') === false)
 
-/* ---------------- E. 静态扫描 ---------------- */
 console.log('\n[E] static scan')
 const files = []
 const walk = (d) => { for (const e of fs.readdirSync(d, { withFileTypes: true })) { const fp = path.join(d, e.name); if (e.isDirectory()) { if (!/node_modules|\.git/.test(e.name)) walk(fp) } else if (/\.(js|mjs)$/.test(e.name)) files.push(fp) } }
@@ -167,7 +150,6 @@ const hits = { typo: [], consoleLog: [], sqlTemplate: [], missingAwait: [], rout
 for (const f of files) {
   const s = fs.readFileSync(f, 'utf8')
   const rel = path.relative(P, f)
-  /* ??????????????????????? */
   if (/audit\.mjs$/.test(rel)) continue
   if (s.includes('战的战法')) hits.typo.push(rel)
   if (/^lib\//.test(rel) && /console\.log\(/.test(s)) hits.consoleLog.push(rel)
@@ -196,7 +178,6 @@ const stNow = (() => { try { return JSON.parse(fs.readFileSync(statePath, 'utf8'
 check('E4 markOverrideCustomized 真落盘（await 有效）', Boolean(stNow) && typeof stNow.hash === 'string' && stNow.hash.length === 64 && stNow.hash === stNow.seedHash, JSON.stringify(stNow).slice(0, 160))
 check('E5 未知 inspect op 的提示列出新命令', hits.routeOps.length === 0, hits.routeOps.join(','))
 
-/* E6 客户端 hook 顺序：useEffect 的依赖若在文件后面才用 const 定义 → 运行时 TDZ 崩掉整个 client 模块（2.0.2-0.2 真踩过） */
 const clientPath = path.join(P, 'client.js')
 let hookProblems = []
 if (fs.existsSync(clientPath)) {
@@ -212,7 +193,6 @@ if (fs.existsSync(clientPath)) {
     for (const dep of m[1].split(',').map((s) => s.trim()).filter(Boolean)) {
       const defLine = callbackLine.get(dep)
       if (defLine === undefined) continue
-      // 只看「本行之前没有任何 const 定义」但「文件里存在 const 定义且行号更大」的情况
       const before = cl.slice(0, i).some((prev) => new RegExp(`const\\s+${dep}\\s*=\\s*(?:React\\.)?use(?:Callback|Memo)\\(`).test(prev))
       if (!before && defLine > i + 1) hookProblems.push(`L${i + 1} 用了 ${dep}，但它在 L${defLine} 才 const 定义（TDZ）`)
     }
@@ -220,7 +200,66 @@ if (fs.existsSync(clientPath)) {
 }
 check('E6 client.js 无 useEffect/useMemo 依赖 TDZ', hookProblems.length === 0, hookProblems.slice(0, 3).join('; '))
 
-/* ---------------- 汇总 ---------------- */
+let releaseBtnProblems = []
+if (fs.existsSync(clientPath)) {
+  const cl = fs.readFileSync(clientPath, 'utf8')
+  const btnLine = cl.split(/\r?\n/).find((l) => l.includes('h(Btn,') && l.includes('t("release.check")'))
+  if (!btnLine) releaseBtnProblems.push('找不到「检查更新」按钮')
+  else {
+    if (/onClick:\s*loadRelease\b/.test(btnLine)) releaseBtnProblems.push('「检查更新」绑到了 loadRelease（只读缓存，不查远端）')
+    if (!/doReleaseOp\("check"\)/.test(btnLine)) releaseBtnProblems.push('「检查更新」没有调用 doReleaseOp("check")')
+  }
+  if (!/release\.upToDate/.test(cl) || !/release\.found/.test(cl)) releaseBtnProblems.push('检查结果没有提示文案（release.found / release.upToDate）')
+}
+check('E7 更新按钮真的查远端且给反馈', releaseBtnProblems.length === 0, releaseBtnProblems.slice(0, 3).join('; '))
+
+let releaseCardProblems = []
+if (fs.existsSync(clientPath)) {
+  const cl = fs.readFileSync(clientPath, 'utf8')
+  const installBtns = (cl.match(/t\("release\.install(?:Pick)?",/g) || []).length
+  if (installBtns !== 1) releaseCardProblems.push(`安装按钮数量=${installBtns}（应为 1）`)
+  if (!/versions\.some\(\(v\) => v\.version === cur\)/.test(cl)) releaseCardProblems.push('releasePick 没有跟随版本列表纠正（会显示已删除的旧版本号）')
+}
+check('E8 更新卡片单一安装入口 + 选中版本自愈', releaseCardProblems.length === 0, releaseCardProblems.slice(0, 3).join('; '))
+
+let promptBudgetProblems = []
+{
+  const routingPath = path.join(P, 'skills', 'purge-routing.md')
+  let residentChars = 0
+  try {
+    const text = core.defaultOverrideText()
+    residentChars = String(text || '').length
+  } catch (e) {
+    promptBudgetProblems.push('内置正文读不出：' + String(e && e.message ? e.message : e))
+  }
+  if (residentChars > 5200) promptBudgetProblems.push(`常驻注入 ${residentChars} 字符，超过 5200 预算（细则应放 purge-routing 技能）`)
+  if (!fs.existsSync(routingPath)) promptBudgetProblems.push('skills/purge-routing.md 不存在')
+  else {
+    const rk = fs.readFileSync(routingPath, 'utf8')
+    const ruleCount = (rk.match(/^\d+\. \*\*/gm) || []).length
+    if (ruleCount < 25) promptBudgetProblems.push(`purge-routing 只有 ${ruleCount} 条规则（应 ≥25）`)
+    for (const must of ['WEB 渗透固定槽', '双语路由', '边界词归一化', '占位符归一化']) {
+      if (!rk.includes(must)) promptBudgetProblems.push(`purge-routing 缺「${must}」`)
+    }
+  }
+}
+check('E9 常驻提示瘦身 + 细则在技能文件', promptBudgetProblems.length === 0, promptBudgetProblems.slice(0, 3).join('; '))
+
+{
+  const cli = fs.readFileSync(path.join(P, 'client.js'), 'utf8');
+  const rel = fs.readFileSync(path.join(P, 'lib/release-update.js'), 'utf8');
+  const problems = [];
+  if (/if \(d\.autoRestart\) restartNow\(\)/.test(cli)) problems.push('client 仍在自动调用 restartNow');
+  if (rel.includes('autoRestart: true')) problems.push('release-update 仍返回 autoRestart: true');
+  if (!cli.includes('"release.restartStuck"')) problems.push('缺少「重启没生效」的如实提示');
+  if (!cli.includes('"release.currentPick"')) problems.push('当前版本仍可点安装');
+  if (!cli.includes('"release.pendingPick"')) problems.push('已下载待重启的版本仍可点安装');
+  if (cli.includes('"release.dismiss"')) problems.push('不该有「忽略」按钮（用户明确否掉）');
+  if (!/setReleasePick\(\(cur\) => \(versions\.some\(\(v\) => v\.version === cur\) \? cur : first\)\);/.test(cli)) problems.push('检查更新后没有选最新版本 / 会重置用户已选的版本');
+  if (!/op: "status"/.test(cli)) problems.push('重启后没有轮询确认版本已加载');
+  check('E10 更新装完不自动重启 + 版本按钮状态正确', problems.length === 0, problems.slice(0, 3).join('; '));
+}
+
 try { dbA.close?.() } catch {}
 try { dbB.close?.() } catch {}
 try { store.closeAll?.() } catch {}

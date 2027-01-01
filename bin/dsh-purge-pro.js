@@ -14,10 +14,11 @@ import { writeHtmlReport } from "../lib/redteam/report-html.js";
 import { engagementStats, formatStats } from "../lib/redteam/stats.js";
 import { inheritAssets, formatInherit } from "../lib/redteam/inherit.js";
 import { proposeRepairs, formatRepair, writeRepairDraft, applyRepairsFromDraft, formatApplyRepairs } from "../lib/repair.js";
+import { createSnapshot, listSnapshots, rollbackSnapshot, formatSnapshots, formatRollback } from "../lib/snapshot.js";
+import { readSettings, writeSettings } from "../lib/release-update.js";
 
 const args = process.argv.slice(2);
 
-/** 取 --key=value / --key value 两种写法。 */
 function argValue(name) {
   const inline = args.find((a) => a.startsWith(`${name}=`));
   if (inline) return inline.slice(name.length + 1);
@@ -26,7 +27,6 @@ function argValue(name) {
   return "";
 }
 
-/** --only=1,4,40 → 只保留这些 id 的补丁（未指定则全部）。 */
 function selectPatches() {
   const raw = argValue("--only");
   if (!raw) return core.ALL_PATCHES;
@@ -78,14 +78,14 @@ function printStatus(state) {
 }
 
 async function main() {
-  const mode = args.find((a) => [
+  const mode = args.map((a) => String(a).split("=")[0]).find((a) => [
     "--apply", "--revert", "--uninstall", "--status", "--edit", "--report", "--help",
     "--doctor", "--diff", "--explain", "--verify", "--probe", "--selftest",
     "--playbooks", "--plan", "--kb", "--kb-map",
     "--report-html", "--stats", "--inherit", "--repair", "--kb-build",
     "--rev-targets", "--rev-target", "--rev-env", "--rev-kb", "--rev-playbooks", "--rev-stats",
     "--rev-recipes", "--rev-recipe", "--rev-arsenal", "--rev-arsenal-dump",
-  "--migrate",
+  "--migrate", "--disable", "--enable", "--snapshots", "--rollback",
   ].includes(a));
 
   if (mode === "--help" || args.includes("-h")) {
@@ -106,8 +106,12 @@ async function main() {
   dsh-purge-pro --report-html 单文件 HTML 报告：--engagement=<id> [--out=] [--no-shots]
   dsh-purge-pro --stats       复盘统计：工具成功率 / 战法完成度 / 按天密度
   dsh-purge-pro --inherit     跨舵标复用资产：--from=<源舵标> [--engagement=<目标>] [--dry-run]
-  dsh-purge-pro --repair      锚点修复建议：宿主升级后找最像的新锚点（--out= 出草案）
-dsh-purge-pro --repair --apply --draft=repair-draft.mjs   应用已编辑 replace 的草案（逐条备份+回滚）
+  dsh-purge-pro --disable=1,2   关掉指定补丁（写进 settings.json 的 disabledPatches，apply 时跳过）
+dsh-purge-pro --enable=1,2    重新打开指定补丁
+dsh-purge-pro --snapshots     列出宿主文件快照
+dsh-purge-pro --rollback=<id> 用某份快照把宿主文件整份写回（写前另存 .pre-rollback）
+dsh-purge-pro --repair      锚点修复建议：宿主升级后找最像的新锚点（--out= 出草案）
+dsh-purge-pro --repair --apply --draft=repair-draft.mjs   应用已编辑 replace 的草案（逐条备份+回滚，默认写后跑 node --check，坏了立刻回滚；--no-verify 可关）
   dsh-purge-pro --kb-build    构建离线漏洞库（联网一次；--years=2015-2026）
   dsh-purge-pro --rev-targets 逆向目标列表：--limit=200
   dsh-purge-pro --rev-target <id>  单个目标的台账全貌（发现/补丁/流水/产物）
@@ -201,8 +205,6 @@ dsh-purge-pro --repair --apply --draft=repair-draft.mjs   应用已编辑 replac
     return;
   }
 
-  /* 2.3.0：战法库 / 攻击路径 / 知识库。CLI 侧直接开 redteam store，
-     root 与插件同源（REDTEAM_HOME > $DSH_HOME/redteam）——飞牛那种只有 ssh 的环境也能用。 */
   async function openRedteam() {
     const { RedteamStore } = await import("../lib/redteam/store-core.js");
     const root = process.env.REDTEAM_HOME || path.join(core.findDshHome() || "", "redteam");
@@ -245,7 +247,7 @@ dsh-purge-pro --repair --apply --draft=repair-draft.mjs   应用已编辑 replac
     const { planAttack, formatPlan } = await import("../lib/redteam/attack-graph.js");
     const store = await openRedteam();
     const engagement = argValue("--engagement") || store.activeEngagementId() || "";
-    if (!engagement) { console.log("[ERROR] 没有打开的舵标：先用 redteam_engagement_open 建一个"); process.exit(1); }
+    if (!engagement) { console.log('[ERROR] 没有打开的舵标：先用 redteam_session(op="open") 建一个'); process.exit(1); }
     const plan = planAttack(store, engagement, {
       targets: String(argValue("--targets") || "").split(",").map((x) => x.trim()).filter(Boolean).map((x) => Number(x)).filter((n) => Number.isFinite(n)),
       maxHops: Number(argValue("--max-hops") || 6),
@@ -277,7 +279,6 @@ dsh-purge-pro --repair --apply --draft=repair-draft.mjs   应用已编辑 replac
     return;
   }
 
-  /* ── 2.4.0：交付与复盘 ─────────────────────────────────────────── */
   if (mode === "--report-html" || mode === "--stats" || mode === "--inherit") {
     const store = await openRedteam();
     const engagement = argValue("--engagement") || store.activeEngagementId?.() || "";
@@ -316,7 +317,7 @@ dsh-purge-pro --repair --apply --draft=repair-draft.mjs   应用已编辑 replac
   if (mode === "--repair") {
     if (args.includes("--apply")) {
       const draft = argValue("--draft") || "repair-draft.mjs";
-      const applied = await applyRepairsFromDraft(draft);
+      const applied = await applyRepairsFromDraft(draft, { verify: args.includes("--verify") || !args.includes("--no-verify") });
       if (args.includes("--json")) console.log(JSON.stringify(applied, null, 2));
       else console.log(formatApplyRepairs(applied));
       if (!applied.ok) process.exit(1);
@@ -327,7 +328,7 @@ dsh-purge-pro --repair --apply --draft=repair-draft.mjs   应用已编辑 replac
       console.log("[ERROR] " + core.missingAiBaseMessage());
       process.exit(1);
     }
-    const result = proposeRepairs({ aiBase: state.ai_base, dshHome: state.dsh_home });
+    const result = await proposeRepairs({ aiBase: state.ai_base, dshHome: state.dsh_home });
     if (args.includes("--json")) console.log(JSON.stringify(result, null, 2));
     else console.log(formatRepair(result));
     const outArg = argValue("--out");
@@ -595,6 +596,50 @@ dsh-purge-pro --repair --apply --draft=repair-draft.mjs   应用已编辑 replac
   console.log(printStatus(state));
   console.log("");
 
+  if (mode === "--disable" || mode === "--enable") {
+    const raw = argValue("--disable") || argValue("--enable") || "";
+    const ids = String(raw).split(",").map((v) => v.trim()).filter(Boolean);
+    if (ids.length === 0) {
+      console.log("[ERROR] 要指定补丁号：--disable=12,40");
+      process.exit(1);
+    }
+    const known = new Set(core.ALL_PATCHES.map((p) => String(p.id)));
+    const unknown = ids.filter((id) => !known.has(id));
+    if (unknown.length) {
+      console.log("[ERROR] 没有这些补丁号：" + unknown.join(", "));
+      process.exit(1);
+    }
+    const cur = readSettings();
+    const set = new Set((cur.disabledPatches || []).map(String));
+    for (const id of ids) {
+      if (mode === "--disable") set.add(id);
+      else set.delete(id);
+    }
+    writeSettings({ disabledPatches: [...set] });
+    console.log((mode === "--disable" ? "已关闭补丁：" : "已重新打开补丁：") + ids.join(", "));
+    console.log("当前关闭的补丁：" + ([...set].join(", ") || "（无）"));
+    console.log("提示：关掉的补丁在 apply 时会被跳过，--status 里显示 disabled。");
+    process.exit(0);
+  }
+
+  if (mode === "--snapshots") {
+    const list = listSnapshots({ home: state.dsh_home });
+    console.log(formatSnapshots(list));
+    process.exit(0);
+  }
+
+  if (mode === "--rollback") {
+    const id = argValue("--rollback");
+    if (!id) {
+      console.log("[ERROR] 要给快照 id：--rollback=20261126-142233-apply");
+      console.log(formatSnapshots(listSnapshots({ home: state.dsh_home })));
+      process.exit(1);
+    }
+    const res = rollbackSnapshot(id, { home: state.dsh_home });
+    console.log(formatRollback(res));
+    process.exit(res.ok ? 0 : 1);
+  }
+
   if (mode === "--apply") {
     if (!state.ai_base) {
       console.log("[ERROR] " + core.missingAiBaseMessage());
@@ -607,6 +652,13 @@ dsh-purge-pro --repair --apply --draft=repair-draft.mjs   应用已编辑 replac
       process.exit(1);
     }
     const patchSet = selectPatches();
+    try {
+      const snap = createSnapshot({ aiBase: state.ai_base, label: "apply", home: state.dsh_home });
+      if (snap.ok) console.log(`  快照 / snapshot → ${snap.id}（${snap.files} 个文件，${Math.round(snap.bytes / 1024)} KB）`);
+      else console.log(`  [WARN] 快照没建成：${snap.error}（继续 apply）`);
+    } catch (error) {
+      console.log(`  [WARN] 快照异常：${error instanceof Error ? error.message : String(error)}（继续 apply）`);
+    }
     const { hosts, report } = await core.applyPatchesAllHosts(patchSet, {
       preserveClientBundles: false,
       forApply: true,
@@ -619,28 +671,31 @@ dsh-purge-pro --repair --apply --draft=repair-draft.mjs   应用已编辑 replac
     const flashHost = hosts[0]?.aiBase || state.ai_base;
     const flash = core.silenceCmdFlash(flashHost);
     console.log(`  cmd-flash=${flash.entry} phase-1=${flash.phase1} ok=${flash.ok}`);
-    // CLI 应用成功后打戳（GUI 路径 executePurgeApply 里有 markPatchesApplied，
-    // CLI 之前漏了：apply 全绿但 installed-rev/applied.json 停在旧版本，
-    // settle 会以为没对齐再要求重启）。条件与 GUI 一致。
+    let applyFailure = null;
     try {
       const summary = core.summarizeApplyReport(report);
-      // 与 GUI executePurgeApply 完全同构：allPatchHostsWritten（不是 some——
-      // 多宿主下一台写失败不能误打戳，否则 settle 会跳过失败宿主的自愈），
-      // backupBlocked/writeDenied 同样拉低 complete。
       const hostWritten =
         core.allPatchHostsWritten(hosts) || core.hostCleanMarkersPresent(state.ai_base);
       const backupBlocked = hosts.some((h) => Array.isArray(h.backupFailed) && h.backupFailed.length);
       const writeDenied = hosts.map((h) => h.writeDenied).find((row) => row && row.ok === false);
       const promptReady = core.failedAllowsPromptReady(summary.failed);
       const complete = summary.failed.length === 0 && flash.ok === true && hostWritten && !backupBlocked && !writeDenied;
-      // 只应用了一部分补丁时不能打「全量已清洗」的戳，否则 settle 会以为齐了。
+      if (!(complete || promptReady)) {
+        const why = [];
+        if (summary.failed.length) why.push(summary.failed.map((r) => `#${r.patch_id} ${r.status}`).join(", "));
+        if (flash.ok !== true) why.push("cmd-flash " + (flash.error || flash.phase1 || "failed"));
+        if (!hostWritten) why.push("host not written");
+        if (backupBlocked) why.push("backup blocked");
+        if (writeDenied) why.push("write denied");
+        applyFailure = why.join(" / ") || "unknown";
+      }
       const fullSet = patchSet.length === core.ALL_PATCHES.length;
       if (fullSet && flash.ok === true && (complete || promptReady) && hostWritten) {
         const sha = reapply.markPatchesApplied();
         console.log(`  版本戳 / stamp    ${sha}`);
       }
     } catch (e) {
-      console.log(`  ⚠ 版本戳写入失败: ${String(e && e.message ? e.message : e)}`);
+      console.log(`  ⚠ 版本戳写入失败: ${String(e && e.message ? e : e)}`);
     }
     try {
       const detected = detectHostVersion({ aiBase: state.ai_base });
@@ -668,6 +723,11 @@ dsh-purge-pro --repair --apply --draft=repair-draft.mjs   应用已编辑 replac
       console.log("  ⚠ 未定位 shim 目录，跳过注入");
     }
     console.log("");
+    if (applyFailure) {
+      console.log(`没打完 / Incomplete: ${applyFailure}`);
+      console.log("  处理上面标 ✗ / ⚠ 的行后重跑；或先跑 --doctor 看体检结果。");
+      process.exit(1);
+    }
     console.log("全部完成 / All done。重启 dsh 生效 / Restart dsh to take effect.");
   } else if (mode === "--revert") {
     if (state.ai_base || core.enumeratePatchAiBases().length) {

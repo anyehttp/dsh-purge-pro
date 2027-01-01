@@ -622,14 +622,14 @@ console.log(taskStage({ status: 'done' }, null, 0))                             
 ```js
 /**
  * 所有"写入资产侧事实"的工具都要过这一层。
- * 现状：redteam_batch 会拒 out-of-scope，redteam_asset_add 不会 ——
+ * 现状：redteam_batch 会拒 out-of-scope，redteam_asset(op="add") 不会 ——
  * 同一个资产走批量与走单条得到不同结果，这是设计缺陷。
  */
 function assertInScope(store, id, target, opts = {}) {
   const check = scopeCheck(store, id, target)
   if (check.status === 'out') {
     throw new Error('超出授权范围：' + target + (check.scope.length ? '（授权范围 ' + check.scope.join(', ') + '）' : '') +
-      '。若确认要打，先 redteam_engagement_open 补范围。')
+      '。若确认要打，先 redteam_session(op="open") 补范围。')
   }
   /* unscoped / unresolved 默认放行：靶标没配范围是常态（提示词明确要求不要追问授权），
      解析不出 IP 的是域名，域名解析属于收集阶段本身要做的事。 */
@@ -641,15 +641,15 @@ function assertInScope(store, id, target, opts = {}) {
 
 | 工具 | 参数里的 target 来源 |
 | --- | --- |
-| `redteam_asset_add`（`:1000` 附近） | `args.ip` |
-| `redteam_vuln_add` / `redteam_vuln_update` | `args.target` |
-| `redteam_credential_add` | 无 target，跳过 |
-| `redteam_webshell_add`（`:1663`） | `args.url` |
-| `redteam_tunnel_add`（`:1720`） | **只查 `entry` 里的 URL 主机**；`listen` 必是本机地址（`127.0.0.1:1080`），`reach` 是 CIDR（`10.0.0.0/8`）——两者都不能直接喂 `scopeCheck` |
-| `redteam_score_hit` | `args.target` |
+| `redteam_asset(op="add")`（`:1000` 附近） | `args.ip` |
+| `redteam_vuln(op="add")` / `redteam_vuln(op="update")` | `args.target` |
+| `redteam_credential(op="add")` | 无 target，跳过 |
+| `redteam_webshell(op="add")`（`:1663`） | `args.url` |
+| `redteam_tunnel(op="add")`（`:1720`） | **只查 `entry` 里的 URL 主机**；`listen` 必是本机地址（`127.0.0.1:1080`），`reach` 是 CIDR（`10.0.0.0/8`）——两者都不能直接喂 `scopeCheck` |
+| `redteam_score(op="hit")` | `args.target` |
 | `redteam_host`（op=finding） | 通过 `asset_id` 反查 IP |
 
-**坑 1**：`redteam_tunnel_add.listen` 是**本机**监听地址，拿它去查范围会把所有隧道全拒掉。
+**坑 1**：`redteam_tunnel(op="add").listen` 是**本机**监听地址，拿它去查范围会把所有隧道全拒掉。
 `reach` 是网段字符串不是 IP，`scopeCheck` 对它会返回 `unresolved`（等于不校验）。
 所以隧道这一项只能：查 `entry`（若是 URL，取其主机名 → 解析 IP → 查），
 并在返回里明确标注 `reach` 未校验。**不要给 `scopeCheck` 加 CIDR 包含逻辑**——
@@ -662,9 +662,9 @@ function assertInScope(store, id, target, opts = {}) {
 
 ```
 1. 靶标配 scope=10.20.0.0/16
-2. redteam_asset_add ip=10.30.1.1   → 应被拒（out）
-3. redteam_asset_add ip=10.20.1.1   → 应成功
-4. redteam_tunnel_add listen=127.0.0.1:1080 reach=10.30.0.0/16 → 应成功（只查 reach 里的 IP，
+2. redteam_asset(op="add") ip=10.30.1.1   → 应被拒（out）
+3. redteam_asset(op="add") ip=10.20.1.1   → 应成功
+4. redteam_tunnel(op="add") listen=127.0.0.1:1080 reach=10.30.0.0/16 → 应成功（只查 reach 里的 IP，
    若 reach 是网段字符串而不是 IP，保持现状不查，并在返回里标注「未校验」）
 ```
 

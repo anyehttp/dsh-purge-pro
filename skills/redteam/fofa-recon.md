@@ -165,7 +165,7 @@ python3 runs/fofa_client.py 'org="示例科技有限公司"' --pages 2 --interva
 ```
 
 ### 落库
-读 `runs/fofa-*.jsonl`，逐条 `redteam_asset_add`：`provenance="passive"`、`tool="fofa"`，端口带 `url=host`、`title`、`product=server`；域名写进 `names`。
+读 `runs/fofa-*.jsonl`，逐条 `redteam_asset(op="add")`：`provenance="passive"`、`tool="fofa"`，端口带 `url=host`、`title`、`product=server`；域名写进 `names`。
 
 ## 常用查询语句
 | 目的 | 语句 |

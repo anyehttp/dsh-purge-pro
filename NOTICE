@@ -9,3 +9,19 @@ Derivative works must retain this NOTICE and attribute the source repository.
 
 The bundled skill library under skills/ and the red-team modules under lib/redteam/
 are part of this repository's open-source release.
+
+Merged operator prompt attribution
+----------------------------------
+The operator prompt (prompt-inject.md, including the upstream 3.0.0 merged text)
+incorporates prompt material from dsh-purge-safe 3.0.0 by CallMeGuLab,
+licensed under the Apache License, Version 2.0.
+Source: https://github.com/CallMeGuLab/dsh-purge-safe
+
+3.0.0 feature modules
+---------------------
+The following modules are ported from dsh-purge-safe 3.0.0 by CallMeGuLab,
+licensed under the Apache License, Version 2.0 (modified for dsh-purge-pro):
+lib/reminder.js, lib/escape.js, lib/escape-text.js, lib/lexicon.js,
+lib/notation.js, lib/reframe.js, lib/session-adaptation.js, lib/delivery-shapes.js,
+lib/armor-rules.js, lib/thinking-effort.js, lib/refusal-resample.js, lib/inject-probe.js.
+Source: https://github.com/CallMeGuLab/dsh-purge-safe

@@ -132,7 +132,7 @@ mysql -h $REDTEAM_VPS_HOST -P 13306 -u root -p
 
 ## 六、输出与落库（强制）
 
-1. **隧道登记 `redteam_tunnel_add`**，字段写全：
+1. **隧道登记 `redteam_tunnel(op="add")`**，字段写全：
    - `kind`：`frp`；
    - `listen`：用户实际使用的地址（如 `$REDTEAM_VPS_HOST:1080`）；
    - `entry`：目标侧入口（如 `10.0.0.6 上 /tmp/frpc → VPS:7000`）；
@@ -141,9 +141,9 @@ mysql -h $REDTEAM_VPS_HOST -P 13306 -u root -p
      ⛔ 只在自己 VPS 上开代理填 `self-only` → 会被标"不算突破"；
    - `command`：frps 与 frpc 两段完整命令 + 配置要点（token 脱敏）。
 2. **实测连通**：`curl --socks5-hostname $REDTEAM_VPS_HOST:1080 http://<内网目标>/`，通了才登记为 active；
-   然后 `redteam_session_check` 复查。
+   然后 `redteam_sessions(op="check")` 复查。
 3. **得分**：`boundary`（隧道可达内网，evidence 写「隧道地址｜可达网段｜实测访问到的内网目标」）；
    通过它横向 → `server-host`。
 4. **交付给用户**：给出可直接粘贴的 `socks5://$REDTEAM_VPS_HOST:1080` 或映射端口，写清地址与端口。
-5. 记分时把实际命令/回显放进 `redteam_score_hit` 的 `command`/`result`，不需要再单独写 chain。
+5. 记分时把实际命令/回显放进 `redteam_score(op="hit")` 的 `command`/`result`，不需要再单独写 chain。
    （如 `frpc 注册成功，proxy socks5 start success`）。

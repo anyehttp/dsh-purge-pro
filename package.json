@@ -1,6 +1,6 @@
 {
   "name": "dsh-purge-pro",
-  "version": "2.0.2-0.8",
+  "version": "3.0.0-0.63",
   "description": "DeepSeek Harness 破甲：让所有模型都能破甲，不同模型可换不同提示词；默认提示词面向国模「鸢码」。满血版本 + Super Agent 适配；内置红队演练台与逆向模式（Windows/Linux/macOS/iOS/Android/Web 协议）。",
   "type": "module",
   "main": "lib/index.js",
@@ -45,8 +45,6 @@
     "README.en.md",
     "release-notes.md",
     "LICENSE",
-    "CONTRIBUTORS.md",
-    "CONTRIBUTING.md",
     "NOTICE",
     "README.zh-CN.md",
     "README.ja.md",
@@ -68,8 +66,7 @@
   ],
   "scripts": {
     "embed-prompt": "node scripts/embed-default-prompt.mjs",
-    "build:client": "node scripts/build-client.mjs",
-    "test": "node scripts/test.mjs"
+    "build:client": "node scripts/build-client.mjs"
   },
   "license": "Apache-2.0",
   "keywords": [
@@ -106,12 +103,26 @@
   "engines": {
     "node": ">=22.5.0"
   },
-  "dshTarget": "0.2.3-alpha.2",
+  "dshTarget": "0.4.1-alpha.1",
   "dshTargets": [
     "0.2.2-rc.3",
     "0.2.2-rc.4",
     "0.2.2-rc.5",
     "0.2.3-alpha.1",
-    "0.2.3-alpha.2"
+    "0.2.3-alpha.2",
+    "0.2.3-alpha.3",
+    "0.2.3-alpha.4",
+    "0.3.0-alpha.1",
+    "0.3.0-rc.1",
+    "0.3.0-rc.2",
+    "0.3.0-rc.3",
+    "0.3.0-rc.4",
+    "0.3.0-rc.5",
+    "0.4.0-alpha.1",
+    "0.4.0-alpha.2",
+    "0.4.0-alpha.3",
+    "0.4.0-rc.1",
+    "0.4.0-rc.2",
+    "0.4.1-alpha.1"
   ]
 }

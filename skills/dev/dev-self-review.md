@@ -1,10 +1,10 @@
 ---
 name: dev-self-review
-description: 自审清单。交付前自己当审查者，列出"3 个最可能出 bug 的地方 + 对应验证"，写进 dev_review_add 才算完。专治"一堆 bug"。
-whenToUse: 交付任何功能之前；用户说"写出来一堆 bug"时优先套用
-role: 软件开发模式的自审门禁
+description: 何时用：准备说「完成 / 没问题」之前，还没列出最可能出 bug 的 3 个点并逐个验证；用户说「写出来一堆 bug」。
+whenToUse: 交付任何功能之前, 准备向用户说"完成""没问题"但还没自审, 改动涉及边界输入、文件路径、生命周期、并发或错误处理, 用户说"写出来一堆 bug", 需要用 dev_review_add 记风险点
+role: 自审门禁
 category: dev
-tags: [self-review, bug-hunting, verification, delivery]
+tags: self-review, bug-hunting, verification, delivery, security
 enabled: true
 ---
 
@@ -28,6 +28,7 @@ enabled: true
 - [ ] **并发/顺序**：异步乱序、定时器没清、事件重复触发
 - [ ] **回退**：失败后状态没回滚、半成品落盘
 - [ ] **错误处理**：try/catch 吞错、错误文案误导、失败返回成功
+- [ ] **安全**：用户输入未转义/未参数化、密钥或 token 进日志、某个入口漏鉴权、外部 URL 没白名单（逐项清单见 dev-regression-gate）
 
 ## 自审结论模板（写进 dev_review_add 的 note）
 

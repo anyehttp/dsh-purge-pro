@@ -16,7 +16,7 @@ enabled: true
 
 ```text
 redteam_asset op=coverage asset_id=<id>
-redteam_asset_next asset_id=<id>
+redteam_asset(op="next") asset_id=<id>
 ```
 
 先看资产端口/服务/版本/URL/标题，以及 `surface/web/auth/cve/app` 当前状态。缺什么补什么。
@@ -46,16 +46,16 @@ redteam_asset op=update asset_id=<id> surface=done
 
 - 未授权访问：不带 token/过期 token/低权限 token；
 - 默认口令、弱口令（严格限流，不盲爆破）；
-- 已有凭据复用；登录成功才 `redteam_access_add`；
+- 已有凭据复用；登录成功才 `redteam_access(op="add")`；
 - 越权：普通账号访问管理员接口、替换租户/用户 id。
 
 完成后 `auth=done`；没有登录面则 `not_applicable`；被锁/被封记 `blocked` 并写原因。
 
 ## 4. cve（已知漏洞）
 
-- 按组件/版本查 `redteam_poc_search`，优先 P0 RCE/上传/反序列化；
+- 按组件/版本查 `redteam_poc(op="search")`，优先 P0 RCE/上传/反序列化；
 - 用最小验证确认，不直接上破坏性 payload；
-- 命中写 `redteam_vuln_add`（status=candidate/confirmed，带 request/response）；
+- 命中写 `redteam_vuln(op="add")`（status=candidate/confirmed，带 request/response）；
 - 不确认的写“未验证假设”，不要写成 confirmed。
 
 完成后 `cve=done`。
@@ -64,7 +64,7 @@ redteam_asset op=update asset_id=<id> surface=done
 
 - 上传/下载/导出/批量查询/分页上限；
 - IDOR/越权/批量赋值/金额/订单/审批绕过；
-- 数据接口字段、条数、是否含三要素；达到 P1 用 `redteam_data_proof`；
+- 数据接口字段、条数、是否含三要素；达到 P1 用 `redteam_evidence(op="data_add")`；
 - 只取证明所需样本，不拖全库。
 
 完成后 `app=done`；无业务面则 `not_applicable`。
@@ -74,7 +74,7 @@ redteam_asset op=update asset_id=<id> surface=done
 每个候选写：
 
 ```text
-redteam_vuln_add {
+redteam_vuln(op="add") {
   asset_id, title, severity, target, evidence,
   status: candidate|confirmed,
   request, response

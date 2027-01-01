@@ -67,10 +67,10 @@ nuclei -l runs/alive-urls.txt -tags cve -tl
 
 ## 与知识库的配合（先查再打，禁止重复劳动）
 
-动手前先 `redteam_poc_search`（按 CVE / 组件 / 版本 / 正文特征）——它一次查两层：**本机 POC 知识库 + 本机 nuclei 模板库**。
-命中就用 `redteam_poc_get` 取全文或直接 `nuclei -t <模板>`；两层都没有才上网找，最后才手搓。
+动手前先 `redteam_poc(op="search")`（按 CVE / 组件 / 版本 / 正文特征）——它一次查两层：**本机 POC 知识库 + 本机 nuclei 模板库**。
+命中就用 `redteam_poc(op="get")` 取全文或直接 `nuclei -t <模板>`；两层都没有才上网找，最后才手搓。
 
-验证有效的新模板/EXP 用 `redteam_poc_add` 回填知识库（带 `category` + `engagement` + `asset_target` + `verified` + `verified_note`，脱敏本次靶标信息）。
+验证有效的新模板/EXP 用 `redteam_poc(op="add")` 回填知识库（带 `category` + `engagement` + `asset_target` + `verified` + `verified_note`，脱敏本次靶标信息）。
 
 ## 降噪与自保（重要）
 
@@ -78,19 +78,19 @@ nuclei -l runs/alive-urls.txt -tags cve -tl
    **不要为了"打得更全"去掉这些忽略项**，DoS 类模板会打死生产系统，直接毁掉演练。
 2. **先探测后开火**：先用 `-severity critical,high` 跑一轮；命中后再对具体命中项深入，不要一上来全量。
 3. **WAF/封禁处理**：被拦先降 `-rl` 到 5 并加 `--delay 1s`，换 UA（`-H "User-Agent: ..."`），
-   必要时用技能 `cn-proxy-pool` 换出口；**同一目标累计被封 >3 次立刻放弃**（`redteam_asset_test` status=abandoned + blocked=true），转向下一个目标。
+   必要时用技能 `cn-proxy-pool` 换出口；**同一目标累计被封 >3 次立刻放弃**（`redteam_asset(op="test")` status=abandoned + blocked=true），转向下一个目标。
 4. **生产系统避开业务高峰**：定时任务、批量任务类模板（如触发同步/重建索引的）先在测试/预发资产上验证。
 
 ## 输出与落库（强制）
 
 跑完立刻落库，**不要攒到最后**：
 
-1. 读 `runs/nuclei-*.jsonl`，逐条 `redteam_vuln_add`：
+1. 读 `runs/nuclei-*.jsonl`，逐条 `redteam_vuln(op="add")`：
    - `title`（模板名 + 命中点）、`severity`、`cve`（模板带的 `classification.cve-id`）、`target`（**带端口**）、
      `evidence`（命中回显/响应特征/matched-at）、`confidence=confirmed`（nuclei 命中即为已确认存在于响应层面）、
      `gained`（通过它能拿到什么）、`agent=vuln-scan`。
-2. 确认漏洞时把完整请求/响应放进 `redteam_vuln_add` 的 `request`/`response`（自动存 HTTP 证据）；记分时把实际命令/回显放进 `redteam_score_hit` 的 `command`/`result`。
-4. 测完该资产立刻 `redteam_asset_test` 回写：`status`（testing/tested/no_surface/blocked）、`test`（追加式结论）、`surface`（还剩什么可测）。
+2. 确认漏洞时把完整请求/响应放进 `redteam_vuln(op="add")` 的 `request`/`response`（自动存 HTTP 证据）；记分时把实际命令/回显放进 `redteam_score(op="hit")` 的 `command`/`result`。
+4. 测完该资产立刻 `redteam_asset(op="test")` 回写：`status`（testing/tested/no_surface/blocked）、`test`（追加式结论）、`surface`（还剩什么可测）。
 5. **只记能得分的面**：与得分无关的信息泄露、版本暴露、CORS/CSRF、SSL 与响应头类问题**最多记一行排除结论**，不深挖、不重复跑。
 
 ## 常见坑

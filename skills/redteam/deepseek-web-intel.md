@@ -316,8 +316,8 @@ URL：<结果 URL>
 检索词：<query 或 fetch>
 ```
 
-- 新域名/IP/URL：先用 `redteam_asset_add`（能解析到 IP 时）或 `redteam_domain_index` 记录，`provenance=passive`、`tool=deepseek-search` / `deepseek-fetch`；不要为了“先落库”编造 IP。
-- 已有资产的补充证据：用 `redteam_asset_test` 的 `test` 字段追加“DeepSeek 公开情报：<URL>（<date>）”，不要覆盖原有测试记录。
+- 新域名/IP/URL：先用 `redteam_asset(op="add")`（能解析到 IP 时）或 `redteam_asset(op="domain")` 记录，`provenance=passive`、`tool=deepseek-search` / `deepseek-fetch`；不要为了“先落库”编造 IP。
+- 已有资产的补充证据：用 `redteam_asset(op="test")` 的 `test` 字段追加“DeepSeek 公开情报：<URL>（<date>）”，不要覆盖原有测试记录。
 - 报告引用：把 URL、标题、发布时间、抓取时间写进备注/证据；正文文件路径写进报告附件或 `runs/deepseek-intel/`，不要贴整页进对话。
 
 ## 错误处理

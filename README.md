@@ -4,15 +4,15 @@
 
 <h1 align="center">⚔️ DeepSeek Harness cybersecurity red-team tool (dsh-purge-pro)</h1>
 
-<p align="center"><strong>Version 2.0.2-0.8</strong></p>
+<p align="center"><strong>Version 3.0.0-0.63</strong></p>
 
 <p align="center">
-  <em>Full-featured edition + Super Agent support · DSH 0.2.3-alpha.2 · Optimized prompts, fewer refusals, improved stability.</em>
+  <em>Full-featured edition + Super Agent support · DSH 0.4.1-alpha.1 · Optimized prompts, fewer refusals, improved stability.</em>
 </p>
 
 <p align="center">
   <a href="./LICENSE"><img src="https://img.shields.io/badge/license-Apache--2.0-blue?style=flat" alt="Apache-2.0"></a>
-  <a href="https://www.deepseek.com/harness/"><img src="https://img.shields.io/badge/dsh-0.2.3--alpha.2-blue" alt="DSH"></a>
+  <a href="https://www.deepseek.com/harness/"><img src="https://img.shields.io/badge/dsh-0.4.0--alpha.2-blue" alt="DSH"></a>
   <br>
   <img src="https://img.shields.io/badge/Node.js-%3E%3D22.5-339933?logo=node.js&logoColor=fff" alt="Node.js">
   <img src="https://img.shields.io/badge/JavaScript-F7DF1E?logo=javascript&logoColor=000" alt="JavaScript">
@@ -48,7 +48,7 @@ Join our Telegram community to learn, exchange ideas, get technical support, and
 
 **Full-featured edition + Super Agent support**
 
-- Adapted for **DeepSeek Harness 0.2.3-alpha.2**.
+- Adapted for **DeepSeek Harness 0.4.1-alpha.1**.
 - Added **Super Agent** support.
 - Added **Reverse mode** (`rev`): its own preset, 23 tools, 10 skills, 8 playbooks, an offline
   knowledge base, a target ledger, a `/rev/api` bridge and a third dock tab. Platforms covered:
@@ -59,7 +59,7 @@ Join our Telegram community to learn, exchange ideas, get technical support, and
 
 ## What this is
 
-**dsh-purge-pro** is a cybersecurity red-team plugin for the official [DeepSeek Harness](https://www.deepseek.com/harness/) already installed on your machine. This full-featured edition targets **DSH 0.2.3-alpha.2** and adds **Super Agent** support. Official **Web** (`dsh web`) and the official **desktop EXE** are both supported. Install and Apply them separately.
+**dsh-purge-pro** is a cybersecurity red-team plugin for the official [DeepSeek Harness](https://www.deepseek.com/harness/) already installed on your machine. This full-featured edition targets **DSH 0.4.1-alpha.1** and adds **Super Agent** support. Official **Web** (`dsh web`) and the official **desktop EXE** are both supported. Install and Apply them separately.
 
 Harness does more than forward a prompt. It rewrites prompts, approval gates, sandbox policy, and session migration at runtime. Asking only “will the model answer” treats a host-layer block as a model refusal. This plugin separates those two layers on your own install, for controlled evaluation and for seeing which default policy is too tight.
 
@@ -140,6 +140,20 @@ This repo is [Apache License 2.0](./LICENSE). Forks and redistributions must kee
 | 0.2.2-rc.5 | ✅ |
 | 0.2.3-alpha.1 | ✅ |
 | 0.2.3-alpha.2 | ✅ |
+| 0.2.3-alpha.3 | ✅ |
+| 0.2.3-alpha.4 | ✅ |
+| 0.3.0-alpha.1 | ✅ |
+| 0.3.0-rc.1 | ✅ |
+| 0.3.0-rc.2 | ✅ |
+| 0.3.0-rc.3 | ✅ |
+| 0.3.0-rc.4 | ✅ |
+| 0.3.0-rc.5 | ✅ |
+| 0.4.0-alpha.1 | ✅ |
+| 0.4.0-alpha.2 | ✅ |
+| 0.4.0-alpha.3 | ✅ |
+| 0.4.0-rc.1 | ✅ |
+| 0.4.0-rc.2 | ✅ |
+| 0.4.1-alpha.1 | ✅ |
 
 ---
 

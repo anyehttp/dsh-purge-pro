@@ -1,17 +1,4 @@
 #!/usr/bin/env node
-/**
- * 红队模式自检：确认「红队模式」预设在本机宿主里能不能注册、有没有 never-started 条目。
- *
- * 用法：
- *   node scripts/check-redteam-preset.mjs
- *   node scripts/check-redteam-preset.mjs --home "D:\\DeepSeek Harness\\.dsh"
- *
- * 判读：
- *   HEALTHY            → 重启宿主后模式下拉里就有「红队模式」
- *   ACTIVE BROKEN      → 说明预设文件里还有解析不到的包名，按输出的 id/name 修
- *   preset missing     → 插件没跑过，先在宿主里启用 dsh-purge-pro 并重启
- *   declare phase 非 registered → 插件注册失败，看 error 字段
- */
 import fs from 'node:fs'
 import path from 'node:path'
 import os from 'node:os'
@@ -29,17 +16,6 @@ function readJson(p) {
   try { return JSON.parse(fs.readFileSync(p, 'utf8')) } catch { return null }
 }
 
-/**
- * 宿主装着 `@deepseek-ai/dsh` 的那棵 node_modules 是唯一可信的解析基准。
- *
- * `DSH_INSTALL_DIR` 可能是三种写法，都要认：
- *   `/…/@deepseek-ai/dsh`              → 取它自己的 package.json
- *   `/…/@deepseek-ai/dsh/package.json` → 直接用
- *   `/…/@deepseek-ai/dsh/lib/index.js` → 上溯到 dsh 包目录
- * 早前只取 "/@deepseek-ai/" 之前那段拼 package.json，得到的是 node_modules
- * 目录本身 —— 那底下没有 package.json，于是这个 base 静默失效，
- * 服务器上把 dsh-tool-web / tool-todo / tool-schedule 全伪报成解析失败。
- */
 function installDirBase(installDir) {
   const p = installDir.replace(/\\/g, '/').replace(/\/+$/, '')
   const candidates = [p]
@@ -68,23 +44,16 @@ function requireBases(home) {
     'D:/DeepseekHarnessDesktop/resources/app/dsh/node_modules/@deepseek-ai/dsh/package.json',
     'C:/Program Files/DeepSeek Harness/resources/app/dsh/node_modules/@deepseek-ai/dsh/package.json',
     path.join(home, 'npm-global', 'node_modules', '@deepseek-ai', 'dsh', 'package.json'),
-    // Linux 全局装的宿主：`npm i -g @deepseek-ai/dsh` 落在 <prefix>/lib/node_modules
     '/usr/lib/node_modules/@deepseek-ai/dsh/package.json',
     '/usr/local/lib/node_modules/@deepseek-ai/dsh/package.json',
     '/data/deepseek-harness/npm-global/lib/node_modules/@deepseek-ai/dsh/package.json',
   ]
   for (const g of guesses) if (exists(g)) list.push(g)
-  // 预设里 `dsh-purge-pro/redteam/tools` 这类本插件自己的子路径，
-  // 在没有 profile 的裸 home 下也要能解析，否则自检会伪报 redteam-tools 缺失。
   const selfPkg = path.join(path.dirname(new URL(import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, '$1')), '..', 'package.json')
   if (exists(selfPkg)) list.push(selfPkg)
   return [...new Set(list)]
 }
 
-/**
- * 极简 YAML 读法：只取 `- id:` / `name:` / `disabled:` 三样。
- * 预设里有 `!!js` 标签，正规 YAML 库会警告，这里绕开。
- */
 function readEntries(text) {
   const rows = []
   let cur = null

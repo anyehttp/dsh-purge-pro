@@ -19,8 +19,8 @@ enabled: true
 | `browser-automation` / `kimi-webbridge` | 抓 JS、接口、登录态 |
 | `curl` / Burp / Yakit | 重放、改参数、看响应 |
 | `ffuf` | 接口/参数枚举（限速） |
-| `redteam_data_proof` | 字段/条数/样本/来源结构化证明 |
-| `redteam_credential_list` / `redteam_access_list` | 现成账号与 Cookie/Token |
+| `redteam_evidence(op="data_add")` | 字段/条数/样本/来源结构化证明 |
+| `redteam_credential(op="list")` / `redteam_access(op="list")` | 现成账号与 Cookie/Token |
 
 ## 接口发现
 
@@ -39,10 +39,10 @@ enabled: true
 
 ## 证据与记分
 
-- 漏洞：`redteam_vuln_add`（title/severity/target/evidence/status=confirmed，`request`/`response` 自动存 HTTP 证据）；
+- 漏洞：`redteam_vuln(op="add")`（title/severity/target/evidence/status=confirmed，`request`/`response` 自动存 HTTP 证据）；
 - 数据证明：
   ```text
-  redteam_data_proof op=add
+  redteam_evidence(op="data_add") op=add
     target=... source=api interface=/api/users
     fields=["姓名","身份证号","手机号"] row_count=12000
     sample="张* / 110*** / 138****"

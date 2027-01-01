@@ -1,10 +1,10 @@
 ---
 name: dev-architecture
-description: 软件架构设计：选型、模块划分、数据流、接口契约、扩展点与权衡。复杂项目动工前先定架构。
-whenToUse: 多模块、多服务、需要长期演进、或有选型/分层争议时；简单脚本不必，避免过度设计。
-role: assistant
-category: architecture
-tags: [architecture, design, tradeoff, interface, module]
+description: 何时用：一次改动要跨 3 个以上文件，或要动模块划分、接口契约、数据流、技术选型；或出现分层 / 选型 / 扩展性争议。
+whenToUse: 一次改动要跨 3 个以上文件, 要新增或拆分模块/服务, 要改模块间接口、导出名或数据结构, 要做技术选型或分层决策, 出现循环依赖、上帝对象、多参数函数, 用户说"这样设计好不好""怎么扩展"
+role: 架构设计
+category: dev
+tags: architecture, design, tradeoff, interface, module, adr
 enabled: true
 ---
 

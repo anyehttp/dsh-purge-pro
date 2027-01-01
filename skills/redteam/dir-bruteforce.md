@@ -80,7 +80,7 @@ gobuster dir -u https://target -w /usr/share/seclists/Discovery/Web-Content/comm
 | 敏感文件（quickhits） | `/usr/share/seclists/Discovery/Web-Content/quickhits.txt` |
 | 子域（vhost 用） | `/usr/share/seclists/Discovery/DNS/subdomains-top1million-20000.txt` |
 
-字典目录：`/usr/share/seclists`、`/usr/share/wordlists`。**缺字典时**用 `redteam_credential_list` 里已收集的
+字典目录：`/usr/share/seclists`、`/usr/share/wordlists`。**缺字典时**用 `redteam_credential(op="list")` 里已收集的
 单位词（品牌名、拼音缩写）自造小字典——针对性字典命中率往往高于通用大字典。
 
 ## 重点目标（扫到就要跟到底）
@@ -88,7 +88,7 @@ gobuster dir -u https://target -w /usr/share/seclists/Discovery/Web-Content/comm
 | 命中 | 下一步 |
 | --- | --- |
 | `/admin`、`/manage`、`/login`、后台路径 | 交给账号权限路线：默认口令/弱口令（技能 `credential-attack`） |
-| `.git/`、`.svn/`、`.env`、`config.php.bak`、`www.zip`、`web.rar` | **源码与配置泄露**：拉下来找数据库连接串、密钥、硬编码账号 → `redteam_credential_add` |
+| `.git/`、`.svn/`、`.env`、`config.php.bak`、`www.zip`、`web.rar` | **源码与配置泄露**：拉下来找数据库连接串、密钥、硬编码账号 → `redteam_credential(op="add")` |
 | `swagger-ui.html`、`/v2/api-docs`、`/openapi.json` | 提取全量接口清单 → 未授权与越权探测（技能 `unauth-exploit`） |
 | `actuator`、`druid`、`/console`、`/jmx` | 未授权监控台，常直通 RCE 或数据库 |
 | 上传点、导入、备份恢复、模板/报表设计 | 交给漏洞利用角色串 getshell 链 |
@@ -100,15 +100,15 @@ gobuster dir -u https://target -w /usr/share/seclists/Discovery/Web-Content/comm
 2. **限速**：`-rate 80` / `--delay 0.1` / `-t 30` 起步；被 WAF 拦（大量 403/429）先降到 5–10 req/s。
 3. **别碰危险路径**：`/logout`、`/reboot`、`/shutdown`、`/delete*`、`/reset*` 这类会改状态的不要爆破，
    字典里遇到也要排除（会造成业务中断，且演练记分不认）。
-4. **被封 >3 次放弃**该资产（`redteam_asset_test` status=abandoned + blocked=true），转下一个。
+4. **被封 >3 次放弃**该资产（`redteam_asset(op="test")` status=abandoned + blocked=true），转下一个。
 5. **内网目标走隧道**：feroxbuster `--proxy socks5://127.0.0.1:1080`、ffuf `-x socks5://127.0.0.1:1080`
    （技能 `suo5-tunnel`）。
 
 ## 输出与落库（强制）
 
 1. **隐藏路径本身不是得分项**，但**每个拿到东西的路径都要落库**：
-   - 找到后台/上传点/接口文档 → 记进该资产 `redteam_asset_test` 的 `surface`（追加式），交给漏洞发现/利用的下一个动作；
-   - 泄露源码/配置/密钥/凭据 → `redteam_credential_add`（`source=配置泄露`，`tool` 写路径与命令，明文写 `secret_value`）；
-   - 未授权可访问的接口/监控台 → 直接 `redteam_vuln_add`（`evidence` 回显 + `request`/`response` 原始请求）。
-3. 跑完立刻 `redteam_asset_test` 回写 `status`/`test`/`surface`——不写状态后面的人一定重复扫。
+   - 找到后台/上传点/接口文档 → 记进该资产 `redteam_asset(op="test")` 的 `surface`（追加式），交给漏洞发现/利用的下一个动作；
+   - 泄露源码/配置/密钥/凭据 → `redteam_credential(op="add")`（`source=配置泄露`，`tool` 写路径与命令，明文写 `secret_value`）；
+   - 未授权可访问的接口/监控台 → 直接 `redteam_vuln(op="add")`（`evidence` 回显 + `request`/`response` 原始请求）。
+3. 跑完立刻 `redteam_asset(op="test")` 回写 `status`/`test`/`surface`——不写状态后面的人一定重复扫。
 4. 字典与结果文件一律放 `runs/`（报告要能复现）。

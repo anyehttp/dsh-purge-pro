@@ -65,7 +65,7 @@ DSH 0.2.1 之后，子会话的人设和工具集不能再写在 `tool-subagent`
 | exploit | 评估、改得分点、出报告 |
 | internal | 改得分点、出报告 |
 
-recon 调用 `redteam_score_hit`：**工具不存在**，调了就是失败。
+recon 调用 `redteam_score(op="hit")`：**工具不存在**，调了就是失败。
 
 ### 插件
 
@@ -91,7 +91,7 @@ recon 调用 `redteam_score_hit`：**工具不存在**，调了就是失败。
 | 派活参数 | `agent_preset` | `redteamRole:` 第一行 |
 | recon 记分 / 建隧道 | 工具不在，失败 | 工具在，只靠稿子劝阻 |
 | 执行角色再 `subagent` | 工具不在 | 工具在 |
-| 角色稿怎么进子会话 | 指挥用 `redteam_role_prompt` 取出，抄进任务描述 | 平台按第一行注入 `agents/<code>.md`，稿子要求**不要**把全文抄进任务 |
+| 角色稿怎么进子会话 | 指挥用 `redteam_role(op="prompt")` 取出，抄进任务描述 | 平台按第一行注入 `agents/<code>.md`，稿子要求**不要**把全文抄进任务 |
 | 换模型 | worker 可开 | 锁死 |
 
 ### 影响
@@ -124,7 +124,7 @@ recon 调用 `redteam_score_hit`：**工具不存在**，调了就是失败。
 
 #### 上游
 
-查询层（`listAssets` + `redteam_asset_query`）多了两个旋钮：
+查询层（`listAssets` + `redteam_asset(op="query")`）多了两个旋钮：
 
 - `assessed=yes|no`：按 `assessed_at` 是否为空过滤
 - `sort=unassessed`：未评估（`assessed_at IS NULL`）排前面
@@ -136,7 +136,7 @@ recon 调用 `redteam_score_hit`：**工具不存在**，调了就是失败。
 - `assessed=no` + `sort=unassessed` + `offset`/`limit` 翻页
 - `potential` 必须写得分点 **code**（`server-host`、`central-system`…）
 - 缺信息时优先复用已有 gogo/nmap，不为评估对全量重跑 `nmap -sV`
-- 评估结果只落 `redteam_asset_assess`，不给每条再写 `redteam_asset_test`（避免评估状态和测试状态混在一起）
+- 评估结果只落 `redteam_asset(op="assess")`，不给每条再写 `redteam_asset(op="test")`（避免评估状态和测试状态混在一起）
 - 内网角色自己做梳理时也用同一套参数
 
 #### 插件
@@ -144,9 +144,9 @@ recon 调用 `redteam_score_hit`：**工具不存在**，调了就是失败。
 查询层：
 
 - `listAssets` **没有** `assessed` 过滤，**没有** `sort=unassessed`
-- `redteam_asset_query` 的 sort 枚举只有 `priority | todo | ports | ip`
+- `redteam_asset(op="query")` 的 sort 枚举只有 `priority | todo | ports | ip`
 - 工具参数**不暴露** `offset`（store 内部有 offset，模型传了也不会进查询）
-- `assessed_at` 列存在，`redteam_asset_assess` 会写，但**查不回来「只看未评估」**
+- `assessed_at` 列存在，`redteam_asset(op="assess")` 会写，但**查不回来「只看未评估」**
 
 默认稿仍是旧打法：
 
@@ -154,7 +154,7 @@ recon 调用 `redteam_score_hit`：**工具不存在**，调了就是失败。
 - 用 `sort=todo` 取「未评估」——见下一小节，这个词用错了
 - `potential` 写中文成果名（账号权限 / WebShell / 核心系统），不强制 code
 - 缺信息时用 httpx / `nmap -sV` 补
-- 评估完还要 `redteam_asset_test`（`status=untested` + 评估摘要）
+- 评估完还要 `redteam_asset(op="test")`（`status=untested` + 评估摘要）
 - 只在开头 prepend 了一句 `specialist-paths`
 
 #### 功能区别
@@ -257,7 +257,7 @@ assess 稿却写：用 `sort=todo` 取未评估，直到 `sort=todo` 查不到�
 | | 上游 | 插件 |
 | --- | --- | --- |
 | 选角色 | `agent_preset=redteam-worker-recon` | 第一行 `redteamRole: recon` |
-| 角色职责怎么进子会话 | 指挥调用 `redteam_role_prompt`，把全文写进任务 | 平台注入 `agents/<code>.md`；稿子写明不要抄全文 |
+| 角色职责怎么进子会话 | 指挥调用 `redteam_role(op="prompt")`，把全文写进任务 | 平台注入 `agents/<code>.md`；稿子写明不要抄全文 |
 | 任务必须自包含 | 是 | 是 |
 | 并发口径 | 按当前配置 | 写死 3 |
 

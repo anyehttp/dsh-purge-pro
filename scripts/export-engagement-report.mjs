@@ -1,15 +1,4 @@
 #!/usr/bin/env node
-/**
- * 把一个靶标的得分报告导出成可移动的交付包：`<outDir>/<靶标>-红队成果复现报告.md` + `<outDir>/shots/`。
- *
- * 面板下载的 markdown 里，证据截图走绝对路径，发给别人会碎图。
- * 这里把 shots/ 一并拷到输出目录，markdown 用相对路径。
- *
- * 跑法：
- *   node scripts/export-engagement-report.mjs
- *   node scripts/export-engagement-report.mjs --out ~/交付/靶标名
- *   node scripts/export-engagement-report.mjs --engagement <id>
- */
 import { mkdirSync, writeFileSync, cpSync, rmSync, existsSync, readdirSync } from "node:fs";
 import { homedir } from "node:os";
 import { join, resolve } from "node:path";

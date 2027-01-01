@@ -99,7 +99,7 @@ proxychains4 -f runs/proxychains-1080.conf \
 
 ## 六、输出与落库（强制）
 
-1. **隧道登记 `redteam_tunnel_add`**，字段必须写全：
+1. **隧道登记 `redteam_tunnel(op="add")`**，字段必须写全：
    - `kind`：`chisel`；
    - `listen`：**用户实际能用的监听地址**（如 `$REDTEAM_VPS_HOST:1080` 或 `127.0.0.1:1080`）；
    - `entry`：目标侧的入口（如 `10.0.0.6 上的 /tmp/c 客户端 → VPS:9443`）；
@@ -109,9 +109,9 @@ proxychains4 -f runs/proxychains-1080.conf \
      ⛔ 只在自己 VPS 上开代理填 `self-only`——**会被标"不算突破"**；
    - `command`：完整命令原文（服务端 + 客户端两段都要）。
 2. **实测连通性**：`curl --socks5-hostname <listen> http://<内网目标>/` 或 `proxychains4 -f ... curl ...`，
-   通了才算隧道成立；然后 `redteam_session_check` 回写状态。
-3. **得分**：隧道可达内网 → `redteam_score_hit`（`boundary`，evidence 写「隧道地址｜可达网段｜实测访问到的内网目标」）；
+   通了才算隧道成立；然后 `redteam_sessions(op="check")` 回写状态。
+3. **得分**：隧道可达内网 → `redteam_score(op="hit")`（`boundary`，evidence 写「隧道地址｜可达网段｜实测访问到的内网目标」）；
    通过它横向到其它主机 → `server-host`。
 4. **交付给用户**：给出可直接粘贴的配置——`socks5://<listen>`（或 `ssh -D` / frp 映射到用户机器的方法），
    写清监听地址与端口，并说明该隧道跨越了靶标边界。
-5. 记分时把实际命令/回显放进 `redteam_score_hit` 的 `command`/`result`，不需要再单独写 chain。
+5. 记分时把实际命令/回显放进 `redteam_score(op="hit")` 的 `command`/`result`，不需要再单独写 chain。

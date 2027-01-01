@@ -1,7 +1,3 @@
-/**
- * 把 client.js 改成右侧 dsh-purge-pro 双页签（清洗 + 演练台），并嵌入 vendor 演练台 UI。
- * node scripts/patch-client-dock.mjs
- */
 import { readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -18,7 +14,6 @@ const LEGAL = readFileSync(legalPath, "utf8").trim();
 
 let client = readFileSync(clientPath, "utf8").replace(/\r\n/g, "\n");
 
-// 1) locale keys
 if (!client.includes('"dock.clean"')) {
 	client = client.replace(
 		'\t\t\tnav: "规则设定",',
@@ -70,7 +65,6 @@ if (!client.includes('"dock.clean"')) {
 	);
 }
 
-// 2) dock CSS into PURGE_CSS (append before closing backtick of PURGE_CSS)
 if (!client.includes(".dshp-dock{")) {
 	const cssExtra = `
 .dshp-dock{position:fixed;z-index:10050;display:flex;flex-direction:column;width:var(--dshp-dock-w,620px);height:var(--dshp-dock-h,72vh);min-width:380px;min-height:320px;max-width:calc(100vw - 16px);max-height:calc(100vh - 16px);box-sizing:border-box;background:color-mix(in srgb,var(--dsw-alias-bg-layer-1,var(--dshp-paper,#1c1c1c)) 52%,transparent);backdrop-filter:blur(22px) saturate(1.35);-webkit-backdrop-filter:blur(22px) saturate(1.35);border:1px solid color-mix(in srgb,var(--dsw-alias-border-l1,var(--dshp-line,#555)) 65%,transparent);border-radius:12px;box-shadow:0 18px 48px color-mix(in srgb,#000 30%,transparent),0 0 0 1px color-mix(in srgb,#fff 6%,transparent);pointer-events:auto;color:var(--dsw-alias-label-primary,var(--dshp-ink,#f2f2f2));overflow:hidden}
@@ -125,10 +119,8 @@ if (!client.includes(".dshp-dock{")) {
 .dshp-hero-chip-btn:hover,.dshp-tab-btn:hover{background:color-mix(in srgb,currentColor 10%,transparent)}
 .dshp-hero-chip-btn.on,.dshp-tab-btn.on{border-color:color-mix(in srgb,currentColor 38%,transparent)}
 `;
-	// Find end of PURGE_CSS - the backtick after Rewind starts at REWIND_CSS
 	const purgeCssEnd = client.indexOf("\t\tconst REWIND_CSS");
 	if (purgeCssEnd < 0) throw new Error("REWIND_CSS not found");
-	// PURGE_CSS ends just before that - look backward for closing `
 	const before = client.lastIndexOf("`;", purgeCssEnd);
 	if (before < 0) throw new Error("PURGE_CSS end not found");
 	client = client.slice(0, before) + cssExtra + client.slice(before);

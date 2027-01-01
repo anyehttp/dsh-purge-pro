@@ -104,7 +104,7 @@
 ### F. 角色稿：`sort=priority` + internal 自己做
 
 - **文件：** `lib/redteam/store-core.js` 内嵌 `DEFAULT_PROMPTS`
-  - `vuln-scan` 第 0 步（约 L609）：`redteam_asset_query` 必须 `sort=priority`，从 high 打起
+  - `vuln-scan` 第 0 步（约 L609）：`redteam_asset(op="query")` 必须 `sort=priority`，从 high 打起
   - `exploit` 第 0 步（约 L649）：同样 `sort=priority`
   - `internal`（约 L697、L712）：「你自己做」「叶子节点」；记分用 `central-system`，不用废弃 `core-system`
 - **上游 0.14：** 叶子和 `central-system` 已对齐；`vuln-scan` 仍无 `sort=priority`。不要用 `packages/redteam-store/lib/prompts.roles.md` 整份覆盖 `DEFAULT_PROMPTS`。
@@ -206,8 +206,8 @@ function recordSessionBinding(store, exec, engagementId, name) {
 
 调用点（只加一行）：
 
-- `redteam_engagement_open` 里 `bindings.set` 之后（**L423**；工具定义 L407）
-- `redteam_session_bind` 绑成功、`bindings.set` 之后（**L460**；工具定义 L437。上一稿写「约 L470」，偏差 10 行，以本行为准）
+- `redteam_session(op="open")` 里 `bindings.set` 之后（**L423**；工具定义 L407）
+- `redteam_session(op="bind")` 绑成功、`bindings.set` 之后（**L460**；工具定义 L437。上一稿写「约 L470」，偏差 10 行，以本行为准）
 
 禁止改 `dropReservation`、`.env` 循环、preflight 返回值。
 
@@ -312,7 +312,7 @@ node scripts/build-client.mjs
 3. 账号密码凭据权限汇总（默认脱敏）
 4. 得分点复现（最短报文/命令、预期回显、缺口）
 
-旧六段要 `options.layout === 'legacy'` 才生成。智能体工具 `redteam_score_report` / `redteam_report` 不传 layout 时拿到四段式。
+旧六段要 `options.layout === 'legacy'` 才生成。智能体工具 `redteam_report(op="score")` / `redteam_report` 不传 layout 时拿到四段式。
 
 ### 4.2 需要改的文件
 
@@ -590,7 +590,7 @@ Frontmatter 已有：`name: deepseek-web-intel`，`role: recon`，`enabled: true
 - 源：`克隆项目/dsh-redteam-mode-main/packages/redteam-bundle/skills/score-coverage.md`（9926 字节）
 - 目标：`skills/redteam/score-coverage.md`（原样复制）
 
-Frontmatter：`name: score-coverage`，`role: exploit`。正文要求先跑 `redteam_score_list`，再按 code 选打法。覆盖网络设备 / 云 / 工控 / 边界等，不只是服务器和 Web。
+Frontmatter：`name: score-coverage`，`role: exploit`。正文要求先跑 `redteam_score(op="list")`，再按 code 选打法。覆盖网络设备 / 云 / 工控 / 边界等，不只是服务器和 Web。
 
 ### 7.2 还要改什么
 
@@ -598,7 +598,7 @@ Frontmatter：`name: score-coverage`，`role: exploit`。正文要求先跑 `red
 
 ```text
 纯查阅技能，不依赖外部工具。不可用一般是技能文件缺失 —— 重新安装插件后重启 dsh web。
-先跑 redteam_score_list 拿本靶标实际 code，再按本技能选打法。
+先跑 redteam_score(op="list") 拿本靶标实际 code，再按本技能选打法。
 ```
 
 按字母序插在 `recon-pipeline` / `redteam-setup` 附近。
@@ -688,7 +688,7 @@ Frontmatter：`name: score-coverage`，`role: exploit`。正文要求先跑 `red
 
 ### 6
 
-- [ ] `redteam_engagement_open` 后出现 `$DSH_HOME/redteam/sessions.json`
+- [ ] `redteam_session(op="open")` 后出现 `$DSH_HOME/redteam/sessions.json`
 - [ ] 左侧切到已绑定的另一个会话，演练台靶标跟着换
 - [ ] 点开子智能体会话，仍显示父会话那个靶标
 - [ ] 没绑过的会话回落到上次选择 / 默认，不报错

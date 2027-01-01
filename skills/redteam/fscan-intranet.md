@@ -185,14 +185,14 @@ fscan 的 txt 输出是分段的，解析后逐条入库：
 
 ```bash
 # 每台存活主机
-redteam_asset_add  { engagement, ip, source: "fscan", tags: ["internal"] }
+redteam_asset(op="add")  { engagement, ip, source: "fscan", tags: ["internal"] }
 # 每个开放端口/服务
-redteam_asset_add  { engagement, ip, port, service, banner }   # 或 asset_link 关联
+redteam_asset(op="add")  { engagement, ip, port, service, banner }   # 或 asset_link 关联
 # 爆破/未授权成功的凭据与访问
-redteam_credential_add { engagement, host, username, secret_type, secret_ref: "runs/fscan-<段>.txt" }
-redteam_access_add     { engagement, host, username, method: "ssh", privilege, session_ref }
+redteam_credential(op="add") { engagement, host, username, secret_type, secret_ref: "runs/fscan-<段>.txt" }
+redteam_access(op="add")     { engagement, host, username, method: "ssh", privilege, session_ref }
 # 确认的漏洞（request/response 或等价证据）
-redteam_vuln_add   { engagement, target, name: "Redis 未授权访问", severity: "high", evidence_ref }
+redteam_vuln(op="add")   { engagement, target, name: "Redis 未授权访问", severity: "high", evidence_ref }
 ```
 
 **纪律**：`-o` 的输出文件是证据，拷回 `runs/`；不要只在终端里看一眼就算数。

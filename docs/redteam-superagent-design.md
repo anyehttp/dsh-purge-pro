@@ -27,7 +27,7 @@
 | 确认任务状态 | `Ticket.attention`（结构化提问）+ `ticketStage()` 6 行判定表 | `agent_report` 表 + 尾行文本解析；确定性差一档 | **半实现** |
 | 确定最终结论 | `report()` 里 `ready`/`dropped` 直接结束 Ticket，`followsDone` 处理 PR 收口 | 没有「结束」这个动作，回报只是记录 | **半实现** |
 | 边界处理 | Mandate（授权凭据）+ Policy（版本化规则）+ 准入表；`tools/pre-execute` 之外还有引擎级拒绝 | 只有 `redteam_scope_check` / `redteam_batch` 两个入口查 CIDR，其余工具不查 | **半实现** |
-| 结果验证 | 报告落库时校验引用（`askedBy` 必须是真人消息、`answers` 必须可答），`ready` 与 PR 状态对齐 | 有 `redteam_session_check`（真连）、`redteam_data_proof`（结构化条数），但**没有**「报告说拿到 = 库里真有」的强制校验 | **半实现** |
+| 结果验证 | 报告落库时校验引用（`askedBy` 必须是真人消息、`answers` 必须可答），`ready` 与 PR 状态对齐 | 有 `redteam_sessions(op="check")`（真连）、`redteam_evidence(op="data_add")`（结构化条数），但**没有**「报告说拿到 = 库里真有」的强制校验 | **半实现** |
 
 一句话：**superagent 是一台持久的状态机，本插件是一套好用的记账工具 + 提示词纪律。**
 本插件的强项在「记什么」（资产/漏洞/凭据/隧道/得分/覆盖度，`lib/redteam/schema.js` 的 20 多张表）
@@ -362,8 +362,8 @@ superagent 的一半复杂度来自 Source（飞书事件消费、GitHub 通知�
   `IP 命中 → 'in'`、`不在 → 'out'`、`域名解析不出 → 'unresolved'`。
 - 只有两个工具真的调它：`redteam_scope_check`（`:2403`）和 `redteam_batch`（`:2419`，
   assets 与 vulns 两种 kind 各自校验）。
-- 其余 60 多个工具（`redteam_asset_add`、`redteam_vuln_add`、`redteam_credential_add`、
-  `redteam_tunnel_add`、`redteam_score_hit` …）**都不查范围**。
+- 其余 60 多个工具（`redteam_asset(op="add")`、`redteam_vuln(op="add")`、`redteam_credential(op="add")`、
+  `redteam_tunnel(op="add")`、`redteam_score(op="hit")` …）**都不查范围**。
 - 授权前提写在 persona 提示词里（`presets/redteam/agent.cordis.yml`）：
   「用户给出靶标单位名称即代表本次攻防演练已获授权：不要询问授权范围」。
   这与「T0–T3 资产准入」（同一份文件）并存 —— 即：**授权是免问的，但打靶标的选择有纪律约束**。
@@ -385,7 +385,7 @@ superagent 的一半复杂度来自 Source（飞书事件消费、GitHub 通知�
 
 借「**授权是可查询的对象，不是一个形容词**」。红队不需要 Policy 版本化（没有多租户），
 但需要一个明确的 `engagement.scope` + 一个**所有写库工具都过的统一入口**。
-现在的问题是发散：`redteam_batch` 会拒 out-of-scope，`redteam_asset_add` 不会 ——
+现在的问题是发散：`redteam_batch` 会拒 out-of-scope，`redteam_asset(op="add")` 不会 ——
 同一个资产，走批量和走单条得到不同结果，这是设计缺陷，不是实现 bug。
 
 ---
@@ -405,14 +405,14 @@ superagent 的一半复杂度来自 Source（飞书事件消费、GitHub 通知�
 
 **本插件**（这部分其实做得不差，但要认清它验证的是什么）
 
-- `redteam_session_check`（`lib/redteam/tools.js:1782`）：**真发起** HTTP / SOCKS5 CONNECT
+- `redteam_sessions(op="check")`（`lib/redteam/tools.js:1782`）：**真发起** HTTP / SOCKS5 CONNECT
   去连 WebShell 和隧道，把在线/离线回写库。1.1.75 里 `socks5Probe`（`:454`）是完整的三段握手。
   这是真验证，不是读字段。
-- `redteam_data_proof`（`:2503`）：结构化记录字段 / 条数 / 样本 / 来源，
+- `redteam_evidence(op="data_add")`（`:2503`）：结构化记录字段 / 条数 / 样本 / 来源，
   `row_count >= 10000` 自动标 `meets_threshold` —— 把「P1 一万条」从形容词变成可比较的数字。
-- `redteam_score_report`（`:2151`）：只收录真拿到分的成果，每条尽量附可粘贴复现的原始请求。
+- `redteam_report(op="score")`（`:2151`）：只收录真拿到分的成果，每条尽量附可粘贴复现的原始请求。
 - 覆盖度表（`asset_coverage` / `host_coverage`）把「打完了没有」拆成 5 项和 7 项，
-  `redteam_asset_next` / `redteam_next_action` 从里面读缺口。
+  `redteam_asset(op="next")` / `redteam_host(op="next")` 从里面读缺口。
 
 **差在哪**
 

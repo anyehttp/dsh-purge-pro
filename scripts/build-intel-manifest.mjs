@@ -1,13 +1,3 @@
-/**
- * 生成 `intel/manifest.json`：给运行期同步用的"数据身份卡"。
- *
- * 插件同步时只认这张卡：版本、构建时间、sha256、体积。对不上就不换。
- * 每次重建底库后必须重跑本脚本，否则云端的卡和库不一致，同步会一直报 sha256 不符。
- *
- * 用法：
- *   node scripts/build-intel-manifest.mjs          # 读 intel/cve.db.gz 生成 manifest.json
- *   node scripts/build-intel-manifest.mjs --print  # 只打印，不写盘
- */
 import { createHash, randomUUID } from 'node:crypto'
 import fs from 'node:fs'
 import path from 'node:path'
@@ -30,7 +20,6 @@ if (!fs.existsSync(GZ)) {
 const gzBytes = fs.readFileSync(GZ)
 const sha256 = createHash('sha256').update(gzBytes).digest('hex')
 
-/* 始终从这次 hash 的 gzip 解压探针读 meta，避免旁边旧的 cve.db 与 gzip 错配。 */
 async function readMeta() {
   const tmp = path.join(INTEL, `.manifest-probe-${process.pid}-${Date.now()}-${Math.random().toString(16).slice(2)}.db`)
   let db = null
@@ -52,7 +41,6 @@ const sources = (() => {
 })()
 
 const manifest = {
-  /* 让运行期能判断"这张卡配不配得上当前代码" */
   version: Number(meta.version) || 0,
   built_at: Number(meta.built_at) || 0,
   file: 'cve.db.gz',

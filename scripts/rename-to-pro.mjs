@@ -1,12 +1,3 @@
-// 一次性改名：dsh-purge-safe → dsh-purge-pro（2.6.0）
-// 用法：
-//   node rename-to-pro.mjs --dry     只统计会改什么
-//   node rename-to-pro.mjs --apply   真改
-//
-// 规则要点：
-//   * `[dsh-purge-safe…]` 这类补丁标记是「已写入宿主」的凭证，先把它们摘出来，最后原样放回。
-//   * lib/rename-meta.js 与 lib/migrate-home.js 里旧名是故意的（兼容层/迁移目标），跳过。
-//   * 只处理文本文件；node_modules / intel / .git / *.bak / zip 验证目录不动。
 import fs from "node:fs";
 import path from "node:path";
 

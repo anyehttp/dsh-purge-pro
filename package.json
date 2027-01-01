@@ -1,6 +1,6 @@
 {
   "name": "dsh-purge-pro",
-  "version": "3.0.0-0.63",
+  "version": "3.0.0-0.64",
   "description": "DeepSeek Harness 破甲：让所有模型都能破甲，不同模型可换不同提示词；默认提示词面向国模「鸢码」。满血版本 + Super Agent 适配；内置红队演练台与逆向模式（Windows/Linux/macOS/iOS/Android/Web 协议）。",
   "type": "module",
   "main": "lib/index.js",

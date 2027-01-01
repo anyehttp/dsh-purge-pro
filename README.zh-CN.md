@@ -4,7 +4,7 @@
 
 <h1 align="center">⚔️ DeepSeek Harness 网络安全红队工具（dsh-purge-pro）</h1>
 
-<p align="center"><strong>Version 3.0.0-0.63</strong></p>
+<p align="center"><strong>Version 3.0.0-0.64</strong></p>
 
 <p align="center">
   <em>满血版本 + Super Agent 适配 · DSH 0.4.1-alpha.1 · 优化提示词，降低拒绝率，提升稳定性。</em>

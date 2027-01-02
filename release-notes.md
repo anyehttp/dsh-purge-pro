@@ -1,3 +1,14 @@
+# 3.0.0-0.65
+
+修复
+
+- 安全：插件 HTTP 鉴权拒绝跨站（Sec-Fetch-Site: cross-site）与同机跨端口（same-site）请求；report-html 改为仅 POST，out 只接受纯文件名并固定写入 `dsh-purge-pro/reports`。
+- 安全：红队 API 强制 application/json，去掉回环 Origin 无条件放行；靶标 id、截图/攻击文件/PoC 源路径与报告输出路径都做 realpath 边界校验。
+- 提示词：assemble waterfall 失败不再吞错改回旧 assembly；identity 改写改为幂等，persona complete:true 时注入改走 runtime-context 回退不丢内容。
+- 续跑/回退：改用宿主 agent/request-finish 事件；新人类回合按代数标记重置预算；回退重发缺 agent 时如实失败并清理 pendingSurface（加 30 分钟 TTL）；fork 回退不再丢附件。
+- 规则/卸载/解压：激活规则不覆盖用户编辑的 AGENTS.md/CLAUDE.md；卸载保留用户自定义 prompt-inject 并在还原失败时中止；移除外部解压器，统一受控 Node 解压（拒链接/炸弹/覆盖）。
+- 逆向配方：target 等占位符按 POSIX/cmd 引用上下文转义，拒绝含 `"`/`%`/换行的值，堵住命令注入。
+- 启动：升级后自动补丁只在 complete 且允许重启（非 sealed desktop）且未处于防重启窗口时才自动重启，修复可能无限重启的问题。
 # 3.0.0-0.64
 
 修复
